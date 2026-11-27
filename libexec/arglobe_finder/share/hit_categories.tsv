@@ -1,0 +1,13 @@
+call	curation_source	definition
+curated	ARG rule	Antibiotic resistance gene of an identity-gated resistance mechanism, at or above the identity and coverage thresholds. With the default thresholds this is the definition of the 126,938 ARGlobe ARGs.
+low_identity_homolog	ARG rule: identity below threshold	Homolog of a resistance gene with identity below the threshold to the closest known allele. Resistance cannot be inferred from homology this distant.
+partial_match	ARG rule: coverage below threshold	Resistance gene match that covers too little of the query or of the reference: a fragment, a gene at a contig edge, a truncated copy or part of a fusion protein.
+multidrug_efflux_pump	nr90 flag broad_spectrum_efflux	Chromosomal broad-spectrum (multidrug) efflux pump component, such as AcrAB, MdfA, EmrE or CmeABC. Present in most genomes of its taxa, so not counted as an ARG.
+resistance_regulator	nr90 flag regulatory	Regulator that controls resistance or efflux genes, such as SoxR, AdeRS, ParRS, H-NS or CmeR. Not a resistance determinant itself.
+biocide_resistance	nr90 flag non_antibiotic_biocide	Resistance to biocides and disinfectants, such as quaternary ammonium compounds (qac genes) or triclosan (TriABC), not to antibiotics.
+pathway_component	nr90 flag pathway_context_required	One component of a multi-gene resistance pathway, such as pmr/ugd lipid A modification, bacA/bcrC or vanJ. Does not confer resistance on its own.
+housekeeping_gene_variant	nr90 flag housekeeping_paralog	Resistant variant of a housekeeping gene, such as rpoB. Resistance depends on point mutations, which a homology search cannot assess.
+shared_transport_component	nr90 flag essential_or_generic_component	Essential transport component shared by many systems, such as TolC or MsbA.
+intrinsic_core_gene	nr90 flags intrinsic_core_efflux / intrinsic_core_lipidA / intrinsic_core_unsupported	Gene family found in the core genome of its host species in isolate genomes (intrinsic), such as macB, ArnT or RlmA(II). Excluded from the catalogue by the core-like rule: kept only with a WHO priority pathogen host and a WHO medically important drug class.
+permeability_gene	mechanism reduced permeability to antibiotic	Porin or outer-membrane permeability gene, such as OmpK37 or OmpA. Resistance comes from its loss or mutation, not from its presence.
+unannotated_reference	mechanism unclassified, no flag	Reference protein without an assigned resistance mechanism.

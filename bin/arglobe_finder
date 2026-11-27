@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# arglobe_finder: find antibiotic resistance genes with the rules of the ARGlobe catalog and
+# place them among the ARGlobe global ARGs. One command, two subcommands.
+set -euo pipefail
+HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+LIB="${HERE}/../libexec/arglobe_finder"
+export ARGLOBE_PROG="$(basename "$0")"
+VERSION="$(cat "${LIB}/VERSION")"
+
+usage() {
+  cat <<EOF
+usage: ${ARGLOBE_PROG} [-h] [-v] <subcommand> ...
+
+${ARGLOBE_PROG} ${VERSION}: find antibiotic resistance genes (ARGs) in genomes, MAGs,
+metagenomes, genes or proteins with the rules of the ARGlobe catalog, and place every
+ARG among the ARGlobe global ARGs.
+
+Search a genome:
+  ${ARGLOBE_PROG} search -t genome -i genome.fna -d /path/to/database -o output_dir
+
+Download the reference database:
+  ${ARGLOBE_PROG} download-db -o /path/to/database
+
+subcommands:
+  search       Search FASTA files for ARGs and place them among the global ARGs.
+  download-db  Download and unpack the ARGlobe reference database.
+
+options:
+  -h, --help     show this help message and exit
+  -v, --version  show the version and exit
+
+Run '${ARGLOBE_PROG} <subcommand> --help' for the options of each subcommand.
+EOF
+}
+
+(( $# )) || { usage; exit 2; }
+case "$1" in
+  search)        shift; exec bash "${LIB}/search.sh" "$@" ;;
+  download-db)   shift; exec bash "${LIB}/download_db.sh" "$@" ;;
+  -h|--help)     usage; exit 0 ;;
+  -v|--version)  echo "${ARGLOBE_PROG} ${VERSION}"; exit 0 ;;
+  *)             usage >&2; echo -e "\nUnknown subcommand: '$1'" >&2; exit 2 ;;
+esac

@@ -1,0 +1,17 @@
+# conda env create -f environment.yml && conda activate arglobe_finder
+# DIAMOND, MMseqs2 and Prodigal are pinned to the versions that built the ARGlobe catalog
+# and the reference database. For the exact environment the tests ran in (linux-64):
+#   conda create -n arglobe_finder --file conda-linux-64.lock
+name: arglobe_finder
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - diamond=2.1.17
+  - mmseqs2=18.8cc5c
+  - prodigal=2.6.3
+  - parallel
+  - gawk
+  - python=3.11
+  - pandas>=2.2
+  - curl
