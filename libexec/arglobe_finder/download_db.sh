@@ -11,8 +11,11 @@ arglobe_finder $(cat "${QUERY_HOME}/VERSION")
 
 Usage: ${PROG} -o DB_DIR [options]
 
-Downloads the ARGlobe reference database (release ${DB_RELEASE}, ~1.1 GB unpacked),
-checks it and unpacks it into DB_DIR. Then search with: arglobe_finder search -d DB_DIR ...
+Checks and unpacks the ARGlobe reference database (release ${DB_RELEASE}, ~1.1 GB unpacked)
+into DB_DIR. Then search with: arglobe_finder search -d DB_DIR ...
+
+The database is not public yet: it is available from the authors on request. Unpack the
+archive you received with --archive.
 
   -o, --out DIR       database directory (must not exist, or be empty)
       --url URL       download from URL instead of the default release:
@@ -52,7 +55,8 @@ if [[ -n "${ARCHIVE}" ]]; then
   ARCHIVE="$(readlink -f "${ARCHIVE}")"
 else
   [[ "${URL}" != *ARGLOBE_WEBSITE* ]] || \
-    { echo "ERROR: no public database release yet: give --url URL or --archive FILE" >&2; exit 2; }
+    { echo "ERROR: the ARGlobe database is not public yet; it is available from the authors on request." >&2
+      echo "       Unpack the archive you received with: ${PROG} -o DB_DIR --archive arglobe_finder_db_${DB_RELEASE}.tar.gz" >&2; exit 2; }
   ARCHIVE="${OUT}/$(basename "${URL%%\?*}")"
   log "downloading ${URL}"
   # both resume an interrupted download when run again on the same DB_DIR

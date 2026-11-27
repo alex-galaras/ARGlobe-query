@@ -15,7 +15,7 @@ Research use only. Every result is a sequence-based prediction.
   - [Docker](#docker)
 - [Usage](#usage)
   - [Overview](#overview)
-  - [Database download](#database-download)
+  - [Getting the database](#getting-the-database)
   - [Search](#search)
   - [Examples](#examples)
 - [How it works](#how-it-works)
@@ -72,7 +72,7 @@ The dependencies are not available natively on Windows (bioconda supports Linux 
 
 ### Docker
 
-The `Dockerfile` bundles `arglobe_finder` with all of its dependencies, from the exact conda lock. The reference database is **not** in the image (about 1.1 GB): download it once into a directory on the host and mount it.
+The `Dockerfile` bundles `arglobe_finder` with all of its dependencies, from the exact conda lock. The reference database is **not** in the image (about 1.1 GB; see [Getting the database](#getting-the-database)): unpack it once into a directory on the host and mount it.
 
 Build the image:
 
@@ -80,11 +80,11 @@ Build the image:
 docker build -t arglobe_finder .
 ```
 
-Download the database, then search (mount a host directory at `/data` for inputs and outputs):
+Unpack the database archive, then search (mount a host directory at `/data` for inputs and outputs):
 
 ```bash
 docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd)":/data arglobe_finder \
-    download-db -o /data/arglobe_db
+    download-db -o /data/arglobe_db --archive /data/arglobe_finder_db_2026-11-26.tar.gz
 
 docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd)":/data arglobe_finder search \
     -t genome -i /data/genome.fna -d /data/arglobe_db -o /data/results --mge -j 8
@@ -111,7 +111,7 @@ singularity run -B /path/to/arglobe_db:/db arglobe_finder.sif search -t genome -
 `arglobe_finder` is one command with two subcommands:
 
 - `arglobe_finder search`: search FASTA files for ARGs and place them among the global ARGs.
-- `arglobe_finder download-db`: download and unpack the reference database.
+- `arglobe_finder download-db`: check and unpack the reference database archive.
 
 ```
 $ arglobe_finder -h
@@ -124,25 +124,25 @@ ARG among the ARGlobe global ARGs.
 Search a genome:
   arglobe_finder search -t genome -i genome.fna -d /path/to/database -o output_dir
 
-Download the reference database:
-  arglobe_finder download-db -o /path/to/database
+Unpack the reference database (available from the authors on request):
+  arglobe_finder download-db -o /path/to/database --archive arglobe_finder_db_<release>.tar.gz
 
 subcommands:
   search       Search FASTA files for ARGs and place them among the global ARGs.
-  download-db  Download and unpack the ARGlobe reference database.
+  download-db  Check and unpack the ARGlobe reference database archive.
 ```
 
-### Database download
+### Getting the database
 
-Download and unpack the reference database (once; ~460 MB download, ~1.1 GB unpacked):
+**The ARGlobe reference database is not public yet.** It will be released with the ARGlobe publication. Until then it is available on request: please contact the authors (for example by opening an [issue](../../issues) on this repository).
+
+You will receive `arglobe_finder_db_2026-11-26.tar.gz` (~460 MB; MD5 `847f11ef51c619d8e9917612c9332b88`). Check and unpack it once (~1.1 GB unpacked):
 
 ```bash
-arglobe_finder download-db -o /path/to/arglobe_db
+arglobe_finder download-db -o /path/to/arglobe_db --archive arglobe_finder_db_2026-11-26.tar.gz
 ```
 
-`download-db` fetches `arglobe_finder_db_2026-11-26.tar.gz` (MD5 `847f11ef51c619d8e9917612c9332b88`) from the ARGlobe website, `https://ARGLOBE_WEBSITE/datasets/`. You can also download it in a browser and unpack it with `arglobe_finder download-db -o /path/to/arglobe_db --archive arglobe_finder_db_2026-11-26.tar.gz`.
-
-The archive's MD5 is checked, and every unpacked file is checked against the release's `MD5SUMS`. An interrupted download resumes when the command is run again with the same `-o`. `--url URL` downloads from another location (add `--md5` to check it). `arglobe_db/RELEASE` names the release.
+The archive's MD5 is checked, and every unpacked file is checked against the release's `MD5SUMS`. `arglobe_db/RELEASE` names the release. Once the database is public, `arglobe_finder download-db -o /path/to/arglobe_db` will download it directly; `--url URL` already downloads an archive from any location (add `--md5` to check it).
 
 ### Search
 
@@ -311,7 +311,7 @@ Main columns of `arg_hits.tsv`:
 
 ## Reference database
 
-Each database release (`arglobe_finder download-db`) contains:
+Each database release contains:
 
 - `amr/`: the AMR reference proteins (9,049, deduplicated at 100 % identity from the NCBI AMRFinderPlus Reference Gene Catalog, CARD and ResFinder), their names in each database, and the family, mechanism and drug-class annotation used by the catalog;
 - `mge/`, `db/`: MobileElementFinder and ICEberg v2 marker proteins, and the DIAMOND/MMseqs2 databases;

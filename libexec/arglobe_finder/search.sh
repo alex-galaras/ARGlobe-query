@@ -75,7 +75,7 @@ done
 for f in "${FILES[@]}"; do [[ -s "${f}" ]] || { echo "ERROR: input ${f} does not exist or is empty" >&2; exit 2; }; done
 # The reference: -d, else $ARGLOBE_DB. Every step reads REF_DIR from the
 # environment (config.sh keeps an exported value), so the steps follow -d too.
-[[ -n "${REF_DIR}" ]] || { echo "ERROR: no reference database: give -d DIR (or set ARGLOBE_DB); download it with: arglobe_finder download-db -o DIR" >&2; exit 2; }
+[[ -n "${REF_DIR}" ]] || { echo "ERROR: no reference database: give -d DIR (or set ARGLOBE_DB); the database is available from the authors on request" >&2; exit 2; }
 [[ -d "${REF_DIR}" ]] || { echo "ERROR: database directory ${REF_DIR} not found" >&2; exit 2; }
 REF_DIR="$(readlink -f "${REF_DIR}")"
 export REF_DIR
@@ -103,7 +103,7 @@ done
 [[ "$("${DIAMOND}" version)" == *"${EXPECTED_DIAMOND}"* ]] || \
   { echo "ERROR: DIAMOND ${EXPECTED_DIAMOND} required (global run version)" >&2; exit 2; }
 for f in ${DB_REQUIRED_FILES}; do
-  [[ -s "${REF_DIR}/${f}" ]] || { echo "ERROR: ${REF_DIR} is not an arglobe_finder database (missing ${f}); give it with -d, or download it with: arglobe_finder download-db -o DIR" >&2; exit 2; }
+  [[ -s "${REF_DIR}/${f}" ]] || { echo "ERROR: ${REF_DIR} is not an arglobe_finder database (missing ${f}); give it with -d; the database is available from the authors on request" >&2; exit 2; }
 done
 
 mkdir -p "${OUT}"

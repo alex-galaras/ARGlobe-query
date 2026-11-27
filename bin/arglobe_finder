@@ -18,12 +18,12 @@ ARG among the ARGlobe global ARGs.
 Search a genome:
   ${ARGLOBE_PROG} search -t genome -i genome.fna -d /path/to/database -o output_dir
 
-Download the reference database:
-  ${ARGLOBE_PROG} download-db -o /path/to/database
+Unpack the reference database (available from the authors on request):
+  ${ARGLOBE_PROG} download-db -o /path/to/database --archive arglobe_finder_db_<release>.tar.gz
 
 subcommands:
   search       Search FASTA files for ARGs and place them among the global ARGs.
-  download-db  Download and unpack the ARGlobe reference database.
+  download-db  Check and unpack the ARGlobe reference database archive.
 
 options:
   -h, --help     show this help message and exit

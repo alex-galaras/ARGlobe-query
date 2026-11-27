@@ -4,7 +4,8 @@ LABEL description="arglobe_finder: find antibiotic resistance genes with the rul
 
 # External tools (DIAMOND 2.1.17, MMseqs2 18.8cc5c, Prodigal 2.6.3, GNU parallel, gawk,
 # Python + pandas) from an exact conda lock of the environment that built the reference
-# database, so results match it. The image does not contain the database: download it with
+# database, so results match it. The image does not contain the database (available from the
+# authors on request): unpack it with
 # `arglobe_finder download-db` into a mounted directory (see README).
 COPY --chown=$MAMBA_USER:$MAMBA_USER conda-linux-64.lock /tmp/env.lock
 RUN micromamba install -y -n base -f /tmp/env.lock && micromamba clean -a -y && rm /tmp/env.lock
