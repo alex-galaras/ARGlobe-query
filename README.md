@@ -210,6 +210,27 @@ arglobe_finder search -t genome -i examples/MAG_MGYG000001289.fna -d /path/to/ar
 
 In Docker the examples are at `/opt/arglobe_finder/examples/`.
 
+#### Your own metagenome contigs, with ARGs down to 50 % identity
+
+The default identity threshold (70 %) is the ARGlobe catalog definition. To also report more distant homologs of known resistance proteins, lower it with `--min-identity`:
+
+```bash
+arglobe_finder search -t metagenome -i contigs.fasta -d /path/to/arglobe_db -o results_id50 \
+    --min-identity 50 --mge -j 8
+```
+
+or with Docker, from the folder that holds `contigs.fasta` and the unpacked `arglobe_db/`:
+
+```bash
+docker run --rm -u "$(id -u):$(id -g)" \
+    -v "$PWD":/data -v "$PWD/arglobe_db":/db:ro \
+    arglobe_finder search \
+    -t metagenome -i /data/contigs.fasta -o /data/results_id50 \
+    --min-identity 50 --mge -j 8
+```
+
+Coverage stays at the default (more than 90 % of both the query and the reference protein). In `results_id50/arg_hits.tsv`, the column `meets_catalog_definition` separates the two kinds of hit: `TRUE` for ARGs that pass the catalog's 70 % rule, `FALSE` for the additional 50–70 % homologs, whose resistance is less certain. On the sewage example (`examples/sewage_CAN_longest_scaffolds.fna`) this adds one ARG, a sul4 homolog at 50.3 % identity (`FALSE`), to the three catalog ARGs erm(B), msr(E) and mph(E) (`TRUE`). `summary.json` records the non-default setting (`"catalog_settings": false`).
+
 ## How it works
 
 | Step | What |
