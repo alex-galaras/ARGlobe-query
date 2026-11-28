@@ -8,7 +8,10 @@ QUERY_HOME="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIAMOND="${DIAMOND:-diamond}"
 MMSEQS="${MMSEQS:-mmseqs}"
 PRODIGAL="${PRODIGAL:-prodigal}"
-PYTHON="${PYTHON:-python3}"
+# The active conda environment's Python first: another python3 earlier on PATH may lack pandas
+_conda_py="${CONDA_PREFIX:+${CONDA_PREFIX}/bin/python3}"
+[[ -n "${_conda_py}" && -x "${_conda_py}" ]] || _conda_py=python3
+PYTHON="${PYTHON:-${_conda_py}}"
 GNU_PARALLEL="${GNU_PARALLEL:-parallel}"   # not $PARALLEL: GNU parallel reads that as options
 # Reference database: `-d DIR`, else $ARGLOBE_DB (the Docker image sets /db).
 REF_DIR="${REF_DIR:-${ARGLOBE_DB:-}}"

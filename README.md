@@ -42,6 +42,8 @@ All of them are installed by the conda environment below or are already in the D
 
 ## Installation
 
+Two ways, with identical results: a conda environment (below; no Docker needed) or the [Docker](#docker) image.
+
 ### a) Create a conda environment
 
 ```bash
