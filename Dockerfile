@@ -8,7 +8,9 @@ LABEL description="arglobe_finder: find antibiotic resistance genes with the rul
 # authors on request): unpack it with
 # `arglobe_finder download-db` into a mounted directory (see README).
 COPY --chown=$MAMBA_USER:$MAMBA_USER conda-linux-64.lock /tmp/env.lock
-RUN micromamba install -y -n base -f /tmp/env.lock && micromamba clean -a -y && rm /tmp/env.lock
+RUN micromamba install -y -n base -f /tmp/env.lock && rm /tmp/env.lock
+# --tree only: MAFFT, FastTree, EPA-ng, gappa (not in the lock)
+RUN micromamba install -y -n base -c conda-forge -c bioconda mafft fasttree epa-ng gappa && micromamba clean -a -y
 
 # curl for download-db
 USER root
@@ -19,6 +21,8 @@ RUN apt-get update \
 COPY bin/ /opt/arglobe_finder/bin/
 COPY libexec/ /opt/arglobe_finder/libexec/
 COPY examples/ /opt/arglobe_finder/examples/
+# the ARGFAM database for --tree (~70 MB), used by default
+COPY argfam_db/ /opt/arglobe_finder/argfam_db/
 RUN chmod -R a+rX /opt/arglobe_finder \
     && chmod a+x /opt/arglobe_finder/bin/arglobe_finder /opt/arglobe_finder/examples/run_examples.sh
 

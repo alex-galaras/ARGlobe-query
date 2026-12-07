@@ -24,6 +24,7 @@ Unpack the reference database (available from the authors on request):
 subcommands:
   search       Search FASTA files for ARGs and place them among the global ARGs.
   download-db  Check and unpack the ARGlobe reference database archive.
+  make-argfam-db  Build the small ARGFAM database that search --tree reads.
 
 options:
   -h, --help     show this help message and exit
@@ -37,6 +38,7 @@ EOF
 case "$1" in
   search)        shift; exec bash "${LIB}/search.sh" "$@" ;;
   download-db)   shift; exec bash "${LIB}/download_db.sh" "$@" ;;
+  make-argfam-db) shift; exec bash "${LIB}/make_argfam_db.sh" "$@" ;;
   -h|--help)     usage; exit 0 ;;
   -v|--version)  echo "${ARGLOBE_PROG} ${VERSION}"; exit 0 ;;
   *)             usage >&2; echo -e "\nUnknown subcommand: '$1'" >&2; exit 2 ;;

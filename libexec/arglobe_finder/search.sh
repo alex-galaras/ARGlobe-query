@@ -26,6 +26,10 @@ Every FASTA file (.gz OK) is one sample.
   -j, --threads N     threads (default 8)
       --mge           MGE markers within 5 kb of each ARG + gene neighbourhood
                       (genome / metagenome, or protein with Prodigal headers)
+      --tree          put every curated ARG in its ARGFAM90 family and build a family tree
+                      with the ARG placed on it (EPA-ng)
+      --argfam DIR    ARGFAM database folder (SEQUENCES.tsv, trees/, families/);
+                      default \$ARGFAM_DB, else argfam_db/ shipped with the tool
       --keep-work     keep intermediate files in OUT_DIR/work
   -h, --help
 
@@ -43,11 +47,12 @@ DIAMOND:
   meets_catalog_definition says whether a hit would be an ARGlobe ARG under the defaults.
 
 Outputs (OUT_DIR): arg_hits.tsv (curated ARGs), excluded_hits.tsv, arg_global_distribution.tsv,
-sample_summary.tsv, summary.json, arg_neighbourhood.tsv (--mge), logs/
+sample_summary.tsv, summary.json, arg_neighbourhood.tsv (--mge),
+arg_argfam90.tsv + trees/ (--tree), logs/
 EOF
 }
 
-TYPE=""; OUT=""; THREADS=8; MGE=0; KEEP=0; FILES=()
+TYPE=""; OUT=""; THREADS=8; MGE=0; TREE=0; KEEP=0; FILES=()
 while (( $# )); do
   case "$1" in
     -t|--type)    TYPE="$2"; shift 2 ;;
@@ -56,6 +61,8 @@ while (( $# )); do
     -o|--out)     OUT="$2"; shift 2 ;;
     -j|--threads) THREADS="$2"; shift 2 ;;
     --mge)        MGE=1; shift ;;
+    --tree)       TREE=1; shift ;;
+    --argfam)     ARGFAM_DIR="$2"; shift 2 ;;
     --keep-work)  KEEP=1; shift ;;
     --min-identity)      AMR_MIN_PID="$2"; shift 2 ;;
     --min-coverage)      AMR_MIN_QCOV="$2"; AMR_MIN_SCOV="$2"; shift 2 ;;
@@ -81,6 +88,13 @@ REF_DIR="$(readlink -f "${REF_DIR}")"
 export REF_DIR
 [[ "${THREADS}" =~ ^[1-9][0-9]*$ ]] || { echo "ERROR: --threads must be a positive integer" >&2; exit 2; }
 if [[ -d "${OUT}" && -n "$(ls -A "${OUT}")" ]]; then echo "ERROR: ${OUT} exists and is not empty" >&2; exit 2; fi
+if (( TREE )); then
+  [[ -s "${ARGFAM_DIR}/SEQUENCES.tsv" ]] || { echo "ERROR: --tree needs the ARGFAM database: give --argfam DIR (arglobe_finder make-argfam-db) or set ARGFAM_DB" >&2; exit 2; }
+  ARGFAM_DIR="$(readlink -f "${ARGFAM_DIR}")"
+  for tool in "${MAFFT}" "${FASTTREE}" "${EPA_NG}" "${GAPPA}"; do
+    command -v "${tool}" > /dev/null || { echo "ERROR: --tree needs ${tool} (conda install -c bioconda mafft fasttree epa-ng gappa)" >&2; exit 2; }
+  done
+fi
 if (( MGE )) && [[ "${TYPE}" == "gene" ]]; then echo "ERROR: --mge needs contigs; not available for --type gene" >&2; exit 2; fi
 is_pct() { [[ "$1" =~ ^[0-9]+([.][0-9]+)?$ ]] && awk -v x="$1" -v hi="$2" 'BEGIN { exit !(x >= 0 && x <= hi) }'; }
 is_pct "${AMR_MIN_PID}" 100  || { echo "ERROR: --min-identity must be a number from 0 to 100" >&2; exit 2; }
@@ -151,6 +165,9 @@ if (( MGE )); then
 fi
 step "05 global placement"  "${BIN}/05_place.sh" "${WORK}" "${THREADS}"
 step "06 report"            "${PYTHON}" "${BIN}/06_report.py" "${WORK}" "${OUT}" "${WORK}/run_info.json"
+if (( TREE )); then
+  step "07 ARGFAM90 trees"  "${PYTHON}" "${BIN}/07_tree.py" "${WORK}" "${OUT}" "${THREADS}" "${ARGFAM_DIR}"
+fi
 
 if (( ! KEEP )); then
   find "${WORK}" -mindepth 1 -maxdepth 1 ! -name logs -exec rm -rf {} +

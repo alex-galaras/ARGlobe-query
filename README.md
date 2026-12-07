@@ -1,7 +1,7 @@
 # ARGlobe-query
 Find antibiotic resistance genes (ARGs) in your sequences with the rules of the ARGlobe catalog, and see where the same variants occur worldwide.
 
-`arglobe_finder` searches genomes, MAGs, metagenome assemblies, genes or proteins for ARGs **with the same rules that built the 126,938 curated ARGs of the ARGlobe catalog**. Every ARG found is then placed among those global ARGs: which biomes, countries and host genera carry the same or the closest variant, and how often it sits next to mobile genetic elements (MGEs). Optionally (`--mge`), the MGE markers around each ARG in your own contigs are reported.
+`arglobe_finder` searches genomes, MAGs, metagenome assemblies, genes or proteins for ARGs **with the same rules that built the 126,938 curated ARGs of the ARGlobe catalog**. Every ARG found is then placed among those global ARGs: which biomes, countries and host genera carry the same or the closest variant, and how often it sits next to mobile genetic elements (MGEs). Optionally (`--mge`), the MGE markers around each ARG in your own contigs are reported. Optionally (`--tree`), each ARG is put in its ARGFAM90 family and placed on the family's phylogenetic tree.
 
 Research use only. Every result is a sequence-based prediction.
 
@@ -36,6 +36,7 @@ Research use only. Every result is a sequence-based prediction.
 - **[Prodigal](https://github.com/hyattpd/Prodigal) 2.6.3**: gene calling.
 - **[GNU parallel](https://www.gnu.org/software/parallel/)** and **gawk**.
 - **Python 3.11+** with **pandas ≥ 2.2**.
+- `--tree` only: **[MAFFT](https://mafft.cbrc.jp/alignment/software/)**, **[FastTree](http://www.microbesonline.org/fasttree/)**, **[EPA-ng](https://github.com/pierrebarbera/epa-ng)** and **[gappa](https://github.com/lczech/gappa)**.
 - **curl** or **wget** (for `download-db` only), `tar`, `gzip`, `md5sum`.
 
 All of them are installed by the conda environment below or are already in the Docker image.
@@ -74,7 +75,7 @@ The dependencies are not available natively on Windows (bioconda supports Linux 
 
 ### Docker
 
-The `Dockerfile` bundles `arglobe_finder` with all of its dependencies, from the exact conda lock. The reference database is **not** in the image (about 1.1 GB; see [Getting the database](#getting-the-database)): unpack it once into a directory on the host and mount it.
+The `Dockerfile` bundles `arglobe_finder` with all of its dependencies, from the exact conda lock. The reference database is **not** in the image (about 1.1 GB; see [Getting the database](#getting-the-database)): unpack it once into a directory on the host and mount it. The small ARGFAM database for `--tree` (`argfam_db/`, ~70 MB) **is** in the image, so `--tree` works without mounting anything else.
 
 Build the image:
 
@@ -110,16 +111,17 @@ singularity run -B /path/to/arglobe_db:/db arglobe_finder.sif search -t genome -
 
 ### Overview
 
-`arglobe_finder` is one command with two subcommands:
+`arglobe_finder` is one command with three subcommands:
 
 - `arglobe_finder search`: search FASTA files for ARGs and place them among the global ARGs.
 - `arglobe_finder download-db`: check and unpack the reference database archive.
+- `arglobe_finder make-argfam-db`: build the small ARGFAM database that `search --tree` reads (already shipped as `argfam_db/`).
 
 ```
 $ arglobe_finder -h
 usage: arglobe_finder [-h] [-v] <subcommand> ...
 
-arglobe_finder 0.2.0: find antibiotic resistance genes (ARGs) in genomes, MAGs,
+arglobe_finder 0.3.0: find antibiotic resistance genes (ARGs) in genomes, MAGs,
 metagenomes, genes or proteins with the rules of the ARGlobe catalog, and place every
 ARG among the ARGlobe global ARGs.
 
@@ -132,6 +134,7 @@ Unpack the reference database (available from the authors on request):
 subcommands:
   search       Search FASTA files for ARGs and place them among the global ARGs.
   download-db  Check and unpack the ARGlobe reference database archive.
+  make-argfam-db  Build the small ARGFAM database that search --tree reads.
 ```
 
 ### Getting the database
@@ -145,6 +148,26 @@ arglobe_finder download-db -o /path/to/arglobe_db --archive arglobe_finder_db_20
 ```
 
 The archive's MD5 is checked, and every unpacked file is checked against the release's `MD5SUMS`. `arglobe_db/RELEASE` names the release. Once the database is public, `arglobe_finder download-db -o /path/to/arglobe_db` will download it directly; `--url URL` already downloads an archive from any location (add `--md5` to check it).
+
+#### The ARGFAM database (for `--tree`)
+
+`--tree` reads a second, small database: the ARGFAM families (release `ARGFAM-2026-11-24-hier-m2`). It is shipped with the tool in `argfam_db/` (~70 MB) and used by default, so nothing needs to be downloaded. It holds only what `--tree` reads:
+
+| file | contents |
+|---|---|
+| `SEQUENCES.tsv` | the 47,661 distinct ARGFAM proteins with their ARGFAM90 / ARGFAM80 and a per-sequence summary (hits, samples, studies, top biome, genus, mobility, years) |
+| `trees/<ARGFAM90>.nwk` | the 2,307 ARGFAM90 trees, pruned from the ARGFAM80 IQ-TREE trees, with SH-aLRT/UFBoot supports |
+| `families/<ARGFAM80>/aln.trim.faa` | the 747 trimmed alignments IQ-TREE was run on |
+| `families/<ARGFAM80>/iq.iqtree` | the IQ-TREE reports (model LG+G4 and its gamma shape) |
+| `RELEASE` | the ARGFAM release label |
+
+To rebuild it from the full ARGFAM database folder (the one with `SEQUENCES.tsv`, `trees/` and `families/`):
+
+```bash
+arglobe_finder make-argfam-db -i /path/to/ARGFAM_database -o argfam_db
+```
+
+Another copy can be given with `--argfam DIR` or `ARGFAM_DB`. ARGFAM IDs are valid only with their release label: never join them across releases.
 
 ### Search
 
@@ -165,6 +188,8 @@ Every FASTA file (`.gz` accepted) is one sample; repeat `-i` for more samples. `
 |---|---|---|
 | `-j`, `--threads N` | 8 | threads |
 | `--mge` | off | MGE markers within ±5 kb of each ARG and the gene neighbourhood |
+| `--tree` | off | put every curated ARG in its ARGFAM90 family and build a family tree with the ARG inside (see [ARGFAM90 trees](#argfam90-trees)) |
+| `--argfam DIR` | `$ARGFAM_DB`, else `argfam_db/` | the ARGFAM database folder for `--tree` (see [The ARGFAM database](#the-argfam-database-for---tree)) |
 | `--keep-work` | off | keep intermediate files in `OUT_DIR/work` |
 | `--min-identity PCT` | 70 | identity to the matched reference, at least PCT |
 | `--min-coverage PCT` | 90 | sets both coverages below |
@@ -192,7 +217,7 @@ The defaults are the ARGlobe catalog definition. With other thresholds, `curated
 | Environmental isolate | `genome --mge` | *Campylobacter coli* GCA_039518275.1 |
 | MAG | `genome --mge` | *Streptococcus* MAG MGYG000001289 (MGnify) |
 | Metagenome | `metagenome --mge` | the longest scaffolds of a sewage metagenome |
-| Proteins | `protein` | KPC-2, NDM-1, IMP-4, CTX-M-15, MCR-1.1, APH(3'')-Ib + 4 housekeeping controls |
+| Proteins | `protein --tree` | KPC-2, NDM-1, IMP-4, CTX-M-15, MCR-1.1, APH(3'')-Ib + 4 housekeeping controls |
 | Genes | `gene` | all 73 CDS of plasmid pOXA-48 (JN626286) |
 
 Run them all and compare with the expected results:
@@ -205,7 +230,7 @@ or one at a time:
 
 ```bash
 arglobe_finder search -t genome --mge -i examples/Kpneumoniae_HS11286_plasmids.fna -d /path/to/arglobe_db -o kpn_results
-arglobe_finder search -t protein -i examples/selected_proteins.faa -d /path/to/arglobe_db -o protein_results
+arglobe_finder search -t protein -i examples/selected_proteins.faa -d /path/to/arglobe_db -o protein_results --tree
 arglobe_finder search -t genome -i examples/MAG_MGYG000001289.fna -d /path/to/arglobe_db -o mag_lenient \
     --min-identity 50 --min-coverage 80 --sensitivity very-sensitive
 ```
@@ -243,6 +268,7 @@ Coverage stays at the default (more than 90 % of both the query and the referenc
 | 4 | `--mge` only: MobileElementFinder and ICEberg markers within ±5 kb (identity ≥ 70, query coverage ≥ 80, subject coverage ≥ 50) |
 | 5 | placement among the global ARGs |
 | 6 | output tables and `summary.json` |
+| 7 | `--tree` only: ARGFAM90 family of each curated ARG, and a family tree with the ARG inside |
 
 ### ARG rules
 
@@ -284,6 +310,15 @@ Each curated ARG is assigned to the finest level it reaches, and summarised over
 | `nearest_relative` | closest global ARG protein at ≥ 50 % identity and coverage: identity and family only, no distribution | any input |
 | `no_global_relative` | nothing at ≥ 50 % | |
 
+### ARGFAM90 trees
+
+With `--tree`, each curated ARG protein is searched (DIAMOND blastp) against all ARGFAM protein sequences (`SEQUENCES.tsv`). It joins the ARGFAM90 of its best hit if that hit has ≥ 90 % identity and covers more than 90 % of both proteins. This is the rule that built the ARGFAM90 families. For every family that receives at least one ARG, all of the run's ARGs in that family go into one tree:
+
+- **The family has an ARGFAM90 tree** (`trees/<ARGFAM90>.nwk`, 2,307 families): the ARGs are *placed* on that tree, which is not re-inferred. Each ARG is added with `mafft --add --keeplength` to the family's rows of the alignment IQ-TREE used (`families/<ARGFAM80>/aln.trim.faa`). EPA-ng then places it under the same model as the IQ-TREE run (LG+G4, with the gamma shape from `iq.iqtree`), and `gappa examine graft` attaches it at its best position. The IQ-TREE supports (SH-aLRT/UFBoot) are kept. `placement_lwr` is EPA-ng's confidence in that position (1 = certain). This takes a few seconds per family.
+- **No ARGFAM90 tree** (fewer than 3 tips, or the ARGFAM80 was not treed): the family's proteins and the ARGs are aligned with MAFFT and a tree is built with FastTree (LG), if there are at least 3 sequences. Its supports are FastTree local supports, not UFBoot.
+
+Family tips are named `s_<seq_md5>`, as in the ARGFAM trees. Your ARGs are named `QUERY_<arg_id>`. Trees are unrooted. MAFFT, FastTree, EPA-ng and gappa are needed only with `--tree` (`conda install -c bioconda mafft fasttree epa-ng gappa`).
+
 Global ARGs are named by their ARGlobe accession (`ARGL0052123`, stable across releases) and a name (`<gene_family>_<n>`, e.g. `blaTEM_412`).
 
 ## Output structure
@@ -298,6 +333,8 @@ Global ARGs are named by their ARGlobe accession (`ARGL0052123`, stable across r
 | `arg_mge_markers.tsv` | ARG × MGE marker within ±5 kb | marker name, category, coordinates, distance, side and orientation (`--mge`) |
 | `arg_neighbourhood.tsv` | ARG × gene within ±5 kb | gene-arrow maps; every gene with an AMR hit is labelled (`--mge`) |
 | `sample_summary.tsv` | input file | per-sample counts |
+| `arg_argfam90.tsv` | curated ARG | `--tree`: ARGFAM90 / ARGFAM80, closest ARGFAM sequence with identity and coverages, tree file, `tree_method` (`placement` or `de_novo`), `placement_lwr`, and why there is no tree when there is none (the ARGFAM `release` is printed with every row) |
+| `trees/<ARGFAM90>.nwk`, `.aln.faa`, `.jplace`, `_tips.tsv` | ARGFAM90 with a query ARG | `--tree`: the tree, its alignment, the EPA-ng placement (placed families only), and tip metadata (query or family sequence; hits, samples, top biome, genus, mobility, years) |
 | `summary.json` | run | parameters, tool versions, database release, warnings, totals |
 | `logs/` | | step logs |
 
@@ -340,6 +377,8 @@ Each database release contains:
 - `mge/`, `db/`: MobileElementFinder and ICEberg v2 marker proteins, and the DIAMOND/MMseqs2 databases;
 - `global/`: the 126,938 global ARGs with their biome, geography, host, mobility and evidence-tier annotation, and their placement clusters (P100 46,462; L100 56,717; L99 33,105);
 - `RELEASE`, `MD5SUMS`.
+
+The ARGFAM database used by `--tree` is separate; see [The ARGFAM database](#the-argfam-database-for---tree).
 
 The source databases have their own terms of use; CARD, for example, is free for academic use and needs a licence for commercial use.
 

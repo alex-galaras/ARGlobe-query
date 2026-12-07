@@ -1,0 +1,250 @@
+IQ-TREE 3.1.4 built Sep 29 2026
+
+Input file name: aln.trim.faa
+Type of analysis: tree reconstruction + ultrafast bootstrap (1000 replicates)
+Random seed number: 1
+
+REFERENCES
+----------
+
+To cite IQ-TREE 3 please use:
+
+Thomas K.F. Wong, Nhan Ly-Trong, Huaiyan Ren, Piyumal Demotte, Hector Banos,
+Andrew J. Roger, Edward Susko, Chris Bielow, Nicola De Maio, Nick Goldman,
+Matthew W. Hahn, Mario dos Reis, Le Sy Vinh, Gavin Huttley, Robert Lanfear, Bui Quang Minh (2026)
+IQ-TREE 3: Phylogenomic Inference Software using Complex Evolutionary Models.
+Molecular Biology and Evolution, msag117.
+https://doi.org/10.1093/molbev/msag117
+
+Since you used ultrafast bootstrap (UFBoot) please also cite: 
+
+Diep Thi Hoang, Olga Chernomor, Arndt von Haeseler, Bui Quang Minh,
+and Le Sy Vinh (2018) UFBoot2: Improving the ultrafast bootstrap
+approximation. Mol. Biol. Evol., 35:518–522.
+https://doi.org/10.1093/molbev/msx281
+
+SEQUENCE ALIGNMENT
+------------------
+
+NOTE: Alignment sequence type is auto-detected. If in doubt, specify it via -st option.
+Input data: 34 sequences with 273 amino-acid sites
+Number of constant sites: 153 (= 56.044% of all sites)
+Number of invariant (constant or ambiguous constant) sites: 153 (= 56.044% of all sites)
+Number of parsimony informative sites: 96
+Number of distinct site patterns: 145
+
+SUBSTITUTION PROCESS
+--------------------
+
+Model of substitution: LG+G4
+
+State frequencies: (model)
+
+Model of rate heterogeneity: Gamma with 4 categories
+Gamma shape alpha: 0.5478
+
+ Category  Relative_rate  Proportion
+  1         0.0426         0.2500
+  2         0.2820         0.2500
+  3         0.8522         0.2500
+  4         2.8233         0.2500
+Relative rates are computed as MEAN of the portion of the Gamma distribution falling in the category.
+
+MAXIMUM LIKELIHOOD TREE
+-----------------------
+
+Log-likelihood of the tree: -2343.8945 (s.e. 125.2004)
+Unconstrained log-likelihood (without tree): -1203.9678
+Number of free parameters (#branches + #model parameters): 66
+Akaike information criterion (AIC) score: 4819.7889
+Corrected Akaike information criterion (AICc) score: 4862.7210
+Bayesian information criterion (BIC) score: 5058.0141
+
+Total tree length (sum of branch lengths): 1.0787
+Sum of internal branch lengths: 0.5804 (53.8047% of tree length)
+
+WARNING: 8 near-zero internal branches (<0.0037) should be treated with caution
+         Such branches are denoted by '**' in the figure below
+
+NOTE: Tree is UNROOTED although outgroup taxon 's_091d1983a88c9c6aa36872e749aa71dc' is drawn at root
+Numbers in parentheses are SH-aLRT support (%) / ultrafast bootstrap support (%)
+
++--s_091d1983a88c9c6aa36872e749aa71dc
+|
+|                                                             +**s_115789b3dd4c0af9b933957c49e2a8eb
+|                                        +--------------------| (100/100)
+|                                        |                    |  +--s_191ce6f0f4fe4f88d4a8bb6daa5532bd
+|                                        |                    +--| (38.5/90)
+|                                        |                       |  +**s_47f185cf4c6ebce0fe7caa3c4dce7a17
+|                                        |                       +**| (0/5)
+|                                        |                          |  +--s_77c91d2288b094d9a8abf7bd6b13a084
+|                                        |                          +**| (0/17)
+|                                        |                             +--s_f9613e7d4e0b6edd79f5c8e02b11149f
+|                                 +------| (95.1/97)
+|                                 |      |                        +--s_1b2659b0558884138c973583dd88a9d9
+|                                 |      |                     +--| (80.9/98)
+|                                 |      |                     |  +**s_7c891f4983de9c283abcd73b11a8cae4
+|                                 |      |                  +--| (88.1/98)
+|                                 |      |                  |  +**s_de4a12a8fe88f860510cc727f734bbd3
+|                                 |      +------------------| (100/100)
+|                                 |                         |         +**s_a5fce0b89c638b69b461854a0cf65cc5
+|                                 |                         +---------| (99.8/100)
+|                                 |                                   +**s_d98a4516fefb5f175d3de965edc3eb32
+|                              +--| (85/90)
+|                              |  +----------s_218d155002d39aa8846a7caefa22033d
+|                          +---| (95.3/99)
+|                          |   |  +------------s_1f47e3de0485cb9f8cb13e527c6ea2f4
+|                          |   +--| (60.9/81)
+|                          |      +----s_dd73ace2b4cab714c03aa7e8170d0979
+|                       +--| (88/88)
+|                       |  |  +------s_814dd3114b9585a90b3afaff191b239c
+|                       |  +--| (88.5/96)
+|                       |     +-------s_e338322e68fb5179eb7a6f19da47fa55
+|                    +--| (93.7/75)
+|                    |  |    +--s_86ee0d96b080326a0064ad5609574ce3
+|                    |  +----| (97.2/100)
+|                    |       +**s_dc60d8be0aba0248d0f458a46e14a41d
+|                 +**| (0/21)
+|                 |  +--s_cc78780c471827fa8e2074cef390e918
+|              +--| (98.3/93)
+|              |  |           +--s_77f18903a3fc306670a46001cd2a34b4
+|              |  |        +**| (0/33)
+|              |  |        |  |  +**s_9022d81b24141e4ff3fdafa5dd521423
+|              |  |        |  +--| (75.7/93)
+|              |  |        |     +**s_a0c4c0aa42c885a5a1d02fb10cc54434
+|              |  |     +**| (0/44)
+|              |  |     |  +**s_e237bed9092f34c39da889f9ddde8868
+|              |  |  +--| (93.3/82)
+|              |  |  |  +--s_eceb868b56918203bde17241dac4b13f
+|              |  +--| (75.5/64)
+|              |     +--s_c3349b886dd34032d0699e285e0c66c3
+|           +--| (97.2/95)
+|           |  +**s_1195ce6a13a39360e970099bd333361a
+|        +--| (94.4/99)
+|        |  +----s_f43c5aba86d1ed6e3f2e2a6d77dfb8bd
+|     +**| (0/15)
+|     |  |  +--s_2c296d707c500dff6bed8e126809fb8c
+|     |  +--| (83.7/61)
+|     |     +**s_4413276894492b9533c115ed1223fdf1
+|  +**| (0/18)
+|  |  +**s_97685c6ff4509ea63a361e1a91446ef9
++--| (23/67)
+|  |  +--s_687ca2386a40ce28e2d1a41dbf061573
+|  +--| (82.4/90)
+|     |  +**s_afb2a4fd015d879d1ed339248c826408
+|     +**| (0/41)
+|        +--s_c223eee45b73f42af719489b6819538a
+|
++**s_48b388e8715f0796130670240d2d5931
+
+Tree in newick format:
+
+(s_091d1983a88c9c6aa36872e749aa71dc:0.0039552945,(((((((((((((s_115789b3dd4c0af9b933957c49e2a8eb:0.0000029771,(s_191ce6f0f4fe4f88d4a8bb6daa5532bd:0.0039208861,(s_47f185cf4c6ebce0fe7caa3c4dce7a17:0.0000010000,(s_77c91d2288b094d9a8abf7bd6b13a084:0.0039354261,s_f9613e7d4e0b6edd79f5c8e02b11149f:0.0039246700)0/17:0.0000010000)0/5:0.0000010000)38.5/90:0.0039202054)100/100:0.1369503949,(((s_1b2659b0558884138c973583dd88a9d9:0.0038809298,s_7c891f4983de9c283abcd73b11a8cae4:0.0000010000)80.9/98:0.0038767582,s_de4a12a8fe88f860510cc727f734bbd3:0.0000020314)88.1/98:0.0183865687,(s_a5fce0b89c638b69b461854a0cf65cc5:0.0000010000,s_d98a4516fefb5f175d3de965edc3eb32:0.0000010000)99.8/100:0.0655543977)100/100:0.1257531272)95.1/97:0.0469454861,s_218d155002d39aa8846a7caefa22033d:0.0728655128)85/90:0.0166516414,(s_1f47e3de0485cb9f8cb13e527c6ea2f4:0.0892825970,s_dd73ace2b4cab714c03aa7e8170d0979:0.0385152209)60.9/81:0.0163854484)95.3/99:0.0318624802,(s_814dd3114b9585a90b3afaff191b239c:0.0506819900,s_e338322e68fb5179eb7a6f19da47fa55:0.0539476479)88.5/96:0.0201069487)88/88:0.0168411725,(s_86ee0d96b080326a0064ad5609574ce3:0.0121971465,s_dc60d8be0aba0248d0f458a46e14a41d:0.0000010000)97.2/100:0.0326889098)93.7/75:0.0206310714,s_cc78780c471827fa8e2074cef390e918:0.0252578697)0/21:0.0000027097,((((s_77f18903a3fc306670a46001cd2a34b4:0.0039549459,(s_9022d81b24141e4ff3fdafa5dd521423:0.0000010000,s_a0c4c0aa42c885a5a1d02fb10cc54434:0.0000010000)75.7/93:0.0040739247)0/33:0.0000010000,s_e237bed9092f34c39da889f9ddde8868:0.0000010000)0/44:0.0000010000,s_eceb868b56918203bde17241dac4b13f:0.0039468213)93.3/82:0.0120469655,s_c3349b886dd34032d0699e285e0c66c3:0.0130008465)75.5/64:0.0040328745)98.3/93:0.0250935128,s_1195ce6a13a39360e970099bd333361a:0.0000025737)97.2/95:0.0200808870,s_f43c5aba86d1ed6e3f2e2a6d77dfb8bd:0.0335021978)94.4/99:0.0162909547,(s_2c296d707c500dff6bed8e126809fb8c:0.0039486309,s_4413276894492b9533c115ed1223fdf1:0.0000010000)83.7/61:0.0039257190)0/15:0.0000020890,s_97685c6ff4509ea63a361e1a91446ef9:0.0000028897)0/18:0.0000028418,(s_687ca2386a40ce28e2d1a41dbf061573:0.0039554768,(s_afb2a4fd015d879d1ed339248c826408:0.0000010000,s_c223eee45b73f42af719489b6819538a:0.0039627871)0/41:0.0000010000)82.4/90:0.0039548562)23/67:0.0039288060,s_48b388e8715f0796130670240d2d5931:0.0000028567);
+
+CONSENSUS TREE
+--------------
+
+Consensus tree is constructed from 1000 bootstrap trees
+Log-likelihood of consensus tree: -2343.901618
+Robinson-Foulds distance between ML tree and consensus tree: 12
+
+Branches with support >0.000000% are kept (extended consensus)
+Branch lengths are optimized by maximum likelihood on original alignment
+Numbers in parentheses are bootstrap supports (%)
+
++--s_091d1983a88c9c6aa36872e749aa71dc
+|
+|                                                    +--s_115789b3dd4c0af9b933957c49e2a8eb
+|                               +--------------------| (100)
+|                               |                    |        +--s_191ce6f0f4fe4f88d4a8bb6daa5532bd
+|                               |                    |     +--| (30)
+|                               |                    |     |  +--s_47f185cf4c6ebce0fe7caa3c4dce7a17
+|                               |                    |  +--| (40)
+|                               |                    |  |  +--s_f9613e7d4e0b6edd79f5c8e02b11149f
+|                               |                    +--| (90)
+|                               |                       +--s_77c91d2288b094d9a8abf7bd6b13a084
+|                        +------| (97)
+|                        |      |                        +--s_1b2659b0558884138c973583dd88a9d9
+|                        |      |                     +--| (98)
+|                        |      |                     |  +--s_7c891f4983de9c283abcd73b11a8cae4
+|                        |      |                  +--| (98)
+|                        |      |                  |  +--s_de4a12a8fe88f860510cc727f734bbd3
+|                        |      +------------------| (100)
+|                        |                         |         +--s_a5fce0b89c638b69b461854a0cf65cc5
+|                        |                         +---------| (100)
+|                        |                                   +--s_d98a4516fefb5f175d3de965edc3eb32
+|                     +--| (90)
+|                     |  +----------s_218d155002d39aa8846a7caefa22033d
+|                 +---| (99)
+|                 |   |  +------------s_1f47e3de0485cb9f8cb13e527c6ea2f4
+|                 |   +--| (81)
+|                 |      +----s_dd73ace2b4cab714c03aa7e8170d0979
+|              +--| (88)
+|              |  |  +------s_814dd3114b9585a90b3afaff191b239c
+|              |  +--| (96)
+|              |     +-------s_e338322e68fb5179eb7a6f19da47fa55
+|           +--| (75)
+|           |  |    +--s_86ee0d96b080326a0064ad5609574ce3
+|           |  +----| (100)
+|           |       +--s_dc60d8be0aba0248d0f458a46e14a41d
+|        +--| (93)
+|        |  |              +--s_77f18903a3fc306670a46001cd2a34b4
+|        |  |           +--| (41)
+|        |  |           |  +--s_e237bed9092f34c39da889f9ddde8868
+|        |  |        +--| (44)
+|        |  |        |  |  +--s_9022d81b24141e4ff3fdafa5dd521423
+|        |  |        |  +--| (93)
+|        |  |        |     +--s_a0c4c0aa42c885a5a1d02fb10cc54434
+|        |  |     +--| (82)
+|        |  |     |  +--s_eceb868b56918203bde17241dac4b13f
+|        |  |  +--| (64)
+|        |  |  |  +--s_c3349b886dd34032d0699e285e0c66c3
+|        |  +--| (73)
+|        |     +--s_cc78780c471827fa8e2074cef390e918
+|     +--| (95)
+|     |  +--s_1195ce6a13a39360e970099bd333361a
+|  +--| (99)
+|  |  +----s_f43c5aba86d1ed6e3f2e2a6d77dfb8bd
++--| (67)
+|  |        +--s_2c296d707c500dff6bed8e126809fb8c
+|  |     +--| (61)
+|  |     |  +--s_4413276894492b9533c115ed1223fdf1
+|  |  +--| (20)
+|  |  |  |  +--s_687ca2386a40ce28e2d1a41dbf061573
+|  |  |  +--| (90)
+|  |  |     |  +--s_afb2a4fd015d879d1ed339248c826408
+|  |  |     +--| (41)
+|  |  |        +--s_c223eee45b73f42af719489b6819538a
+|  +--| (21)
+|     +--s_97685c6ff4509ea63a361e1a91446ef9
+|
++--s_48b388e8715f0796130670240d2d5931
+
+
+Consensus tree in newick format: 
+
+(s_091d1983a88c9c6aa36872e749aa71dc:0.0039562808,((((((((((s_115789b3dd4c0af9b933957c49e2a8eb:0.0000027980,(((s_191ce6f0f4fe4f88d4a8bb6daa5532bd:0.0039277859,s_47f185cf4c6ebce0fe7caa3c4dce7a17:0.0000027980)30:0.0000027980,s_f9613e7d4e0b6edd79f5c8e02b11149f:0.0039314857)40:0.0000027980,s_77c91d2288b094d9a8abf7bd6b13a084:0.0039422960)90:0.0039270971)100:0.1371544886,(((s_1b2659b0558884138c973583dd88a9d9:0.0038853930,s_7c891f4983de9c283abcd73b11a8cae4:0.0000027980)98:0.0038812226,s_de4a12a8fe88f860510cc727f734bbd3:0.0000027980)98:0.0184083113,(s_a5fce0b89c638b69b461854a0cf65cc5:0.0000028286,s_d98a4516fefb5f175d3de965edc3eb32:0.0000027980)100:0.0656288593)100:0.1259047112)97:0.0469967602,s_218d155002d39aa8846a7caefa22033d:0.0729373466)90:0.0166675222,(s_1f47e3de0485cb9f8cb13e527c6ea2f4:0.0893595208,s_dd73ace2b4cab714c03aa7e8170d0979:0.0385486467)81:0.0163986468)99:0.0318803306,(s_814dd3114b9585a90b3afaff191b239c:0.0507199060,s_e338322e68fb5179eb7a6f19da47fa55:0.0539912136)96:0.0201045240)88:0.0168512573,(s_86ee0d96b080326a0064ad5609574ce3:0.0122042818,s_dc60d8be0aba0248d0f458a46e14a41d:0.0000027980)100:0.0327051733)75:0.0206462371,(((((s_77f18903a3fc306670a46001cd2a34b4:0.0039569793,s_e237bed9092f34c39da889f9ddde8868:0.0000027980)41:0.0000027980,(s_9022d81b24141e4ff3fdafa5dd521423:0.0000027980,s_a0c4c0aa42c885a5a1d02fb10cc54434:0.0000027980)93:0.0040761006)44:0.0000027980,s_eceb868b56918203bde17241dac4b13f:0.0039488715)82:0.0120525960,s_c3349b886dd34032d0699e285e0c66c3:0.0130086308)64:0.0040350452,s_cc78780c471827fa8e2074cef390e918:0.0252719553)73:0.0000025568)93:0.0251056566,s_1195ce6a13a39360e970099bd333361a:0.0000023638)95:0.0200894346,s_f43c5aba86d1ed6e3f2e2a6d77dfb8bd:0.0335195723)99:0.0162984616,(((s_2c296d707c500dff6bed8e126809fb8c:0.0039499789,s_4413276894492b9533c115ed1223fdf1:0.0000027980)61:0.0039274639,(s_687ca2386a40ce28e2d1a41dbf061573:0.0039572105,(s_afb2a4fd015d879d1ed339248c826408:0.0000027980,s_c223eee45b73f42af719489b6819538a:0.0039645165)41:0.0000027980)90:0.0039565939)20:0.0000027980,s_97685c6ff4509ea63a361e1a91446ef9:0.0000027980)21:0.0000027980)67:0.0039300455,s_48b388e8715f0796130670240d2d5931:0.0000027980);
+
+ALISIM COMMAND
+--------------
+To simulate an alignment of the same length as the original alignment, using the tree and model parameters estimated from this analysis, you can use the following command:
+
+--alisim simulated_MSA -t iq.treefile -m "LG+G4{0.547829}" --length 273
+
+To mimic the alignment used to produce this analysis, i.e. simulate an alignment of the same length as the original alignment, using the tree and model parameters estimated from this analysis *and* copying the same gap positions as the original alignment, you can use the following command:
+
+iqtree -s aln.trim.faa --alisim mimicked_MSA
+
+To simulate any number of alignments in either of the two commandlines above, use the --num-alignments options, for example mimic 100 alignments you would use the command line:
+
+iqtree -s aln.trim.faa --alisim mimicked_MSA --num-alignments 100
+
+For more information on using AliSim, please visit: www.iqtree.org/doc/AliSim
+
+TIME STAMP
+----------
+
+Date and time: Wed Nov 25 19:32:17 2026
+Total CPU time used: 70.067621 seconds (0h:1m:10s)
+Total wall-clock time used: 17.93313003 seconds (0h:0m:17s)
+

@@ -13,6 +13,12 @@ _conda_py="${CONDA_PREFIX:+${CONDA_PREFIX}/bin/python3}"
 [[ -n "${_conda_py}" && -x "${_conda_py}" ]] || _conda_py=python3
 PYTHON="${PYTHON:-${_conda_py}}"
 GNU_PARALLEL="${GNU_PARALLEL:-parallel}"   # not $PARALLEL: GNU parallel reads that as options
+MAFFT="${MAFFT:-mafft}"          # --tree only
+FASTTREE="${FASTTREE:-FastTree}"  # --tree only
+EPA_NG="${EPA_NG:-epa-ng}"        # --tree only
+GAPPA="${GAPPA:-gappa}"           # --tree only
+# ARGFAM family database: `--argfam DIR`, else $ARGFAM_DB, else argfam_db/ shipped with the tool. --tree only.
+ARGFAM_DIR="${ARGFAM_DIR:-${ARGFAM_DB:-$(cd "${QUERY_HOME}/../.." && pwd)/argfam_db}}"
 # Reference database: `-d DIR`, else $ARGLOBE_DB (the Docker image sets /db).
 REF_DIR="${REF_DIR:-${ARGLOBE_DB:-}}"
 # Reference release that `arglobe_finder download-db` fetches by default, from the ARGlobe
@@ -76,4 +82,4 @@ export PRODIGAL_SINGLE_MIN_BP=20000
 EXPECTED_DIAMOND="2.1.17"
 EXPECTED_PRODIGAL="2.6.3"
 
-export QUERY_HOME REF_DIR DB_RELEASE DB_URL DB_MD5 DB_REQUIRED_FILES MAX_INPUT_NT DIAMOND MMSEQS PRODIGAL PYTHON GNU_PARALLEL
+export QUERY_HOME REF_DIR DB_RELEASE DB_URL DB_MD5 DB_REQUIRED_FILES MAX_INPUT_NT DIAMOND MMSEQS PRODIGAL PYTHON GNU_PARALLEL MAFFT FASTTREE EPA_NG GAPPA ARGFAM_DIR

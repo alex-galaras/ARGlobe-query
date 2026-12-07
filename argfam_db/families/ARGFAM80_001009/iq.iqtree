@@ -1,0 +1,158 @@
+IQ-TREE 3.1.4 built Sep 29 2026
+
+Input file name: aln.trim.faa
+Type of analysis: tree reconstruction + ultrafast bootstrap (1000 replicates)
+Random seed number: 1
+
+REFERENCES
+----------
+
+To cite IQ-TREE 3 please use:
+
+Thomas K.F. Wong, Nhan Ly-Trong, Huaiyan Ren, Piyumal Demotte, Hector Banos,
+Andrew J. Roger, Edward Susko, Chris Bielow, Nicola De Maio, Nick Goldman,
+Matthew W. Hahn, Mario dos Reis, Le Sy Vinh, Gavin Huttley, Robert Lanfear, Bui Quang Minh (2026)
+IQ-TREE 3: Phylogenomic Inference Software using Complex Evolutionary Models.
+Molecular Biology and Evolution, msag117.
+https://doi.org/10.1093/molbev/msag117
+
+Since you used ultrafast bootstrap (UFBoot) please also cite: 
+
+Diep Thi Hoang, Olga Chernomor, Arndt von Haeseler, Bui Quang Minh,
+and Le Sy Vinh (2018) UFBoot2: Improving the ultrafast bootstrap
+approximation. Mol. Biol. Evol., 35:518–522.
+https://doi.org/10.1093/molbev/msx281
+
+SEQUENCE ALIGNMENT
+------------------
+
+NOTE: Alignment sequence type is auto-detected. If in doubt, specify it via -st option.
+Input data: 11 sequences with 273 amino-acid sites
+Number of constant sites: 167 (= 61.1722% of all sites)
+Number of invariant (constant or ambiguous constant) sites: 167 (= 61.1722% of all sites)
+Number of parsimony informative sites: 57
+Number of distinct site patterns: 125
+
+SUBSTITUTION PROCESS
+--------------------
+
+Model of substitution: LG+G4
+
+State frequencies: (model)
+
+Model of rate heterogeneity: Gamma with 4 categories
+Gamma shape alpha: 0.3832
+
+ Category  Relative_rate  Proportion
+  1         0.0144         0.2500
+  2         0.1691         0.2500
+  3         0.7124         0.2500
+  4         3.1042         0.2500
+Relative rates are computed as MEAN of the portion of the Gamma distribution falling in the category.
+
+MAXIMUM LIKELIHOOD TREE
+-----------------------
+
+Log-likelihood of the tree: -2072.8375 (s.e. 103.1671)
+Unconstrained log-likelihood (without tree): -1110.3588
+Number of free parameters (#branches + #model parameters): 20
+Akaike information criterion (AIC) score: 4185.6750
+Corrected Akaike information criterion (AICc) score: 4189.0084
+Bayesian information criterion (BIC) score: 4257.8645
+
+Total tree length (sum of branch lengths): 1.0223
+Sum of internal branch lengths: 0.3365 (32.9128% of tree length)
+
+WARNING: 1 near-zero internal branches (<0.0037) should be treated with caution
+         Such branches are denoted by '**' in the figure below
+
+NOTE: Tree is UNROOTED although outgroup taxon 's_0e203660e97ac175c8b1f8dbbba6e762' is drawn at root
+Numbers in parentheses are SH-aLRT support (%) / ultrafast bootstrap support (%)
+
++-------------------------s_0e203660e97ac175c8b1f8dbbba6e762
+|
+|                       +-----------------s_16336f82e715192fb3a1eacb47fe3036
+|                    +--| (86.4/77)
+|                    |  +-------------s_fedff4f46cd057528cf16713c3edf94e
+|                 +--| (45.9/40)
+|                 |  +------------s_a31aeab72f8971eb0ae3f2b47bc48185
+|              +**| (72.5/16)
+|              |  |                       +--------s_bd191781c755cd500bf252102b6d872f
+|              |  +-----------------------| (100/100)
+|              |                          +------------------s_f49dee41b2e5966932f255e3598de9fc
+|       +------| (59.8/28)
+|       |      +---------------s_cccf84e1e82e06ca37a493ea9c553ab9
++-------| (69.1/66)
+|       +------------------------------s_88025b7c92d81de709ef3d4658480f38
+|
+|                         +-----s_464e1c5fed3ac6ff5aeb740b33e47045
++-------------------------| (99.9/100)
+                          |  +--s_7ca89520287863deea7419b9158febce
+                          +--| (83.7/85)
+                             +**s_945ad470cd25e7dcc3c4085664aa1f7e
+
+Tree in newick format:
+
+(s_0e203660e97ac175c8b1f8dbbba6e762:0.1156758721,(((((s_16336f82e715192fb3a1eacb47fe3036:0.0791832709,s_fedff4f46cd057528cf16713c3edf94e:0.0623121142)86.4/77:0.0157785180,s_a31aeab72f8971eb0ae3f2b47bc48185:0.0595179902)45.9/40:0.0113844510,(s_bd191781c755cd500bf252102b6d872f:0.0403883487,s_f49dee41b2e5966932f255e3598de9fc:0.0850969738)100/100:0.1065673746)72.5/16:0.0035068929,s_cccf84e1e82e06ca37a493ea9c553ab9:0.0739776458)59.8/28:0.0313510479,s_88025b7c92d81de709ef3d4658480f38:0.1360763010)69.1/66:0.0357813335,(s_464e1c5fed3ac6ff5aeb740b33e47045:0.0294584832,(s_7ca89520287863deea7419b9158febce:0.0041397206,s_945ad470cd25e7dcc3c4085664aa1f7e:0.0000010000)83.7/85:0.0152141504)99.9/100:0.1168821575);
+
+CONSENSUS TREE
+--------------
+
+Consensus tree is constructed from 1000 bootstrap trees
+Log-likelihood of consensus tree: -2075.412932
+Robinson-Foulds distance between ML tree and consensus tree: 2
+
+Branches with support >0.000000% are kept (extended consensus)
+Branch lengths are optimized by maximum likelihood on original alignment
+Numbers in parentheses are bootstrap supports (%)
+
++---------------------------s_0e203660e97ac175c8b1f8dbbba6e762
+|
+|                     +------------------s_16336f82e715192fb3a1eacb47fe3036
+|                 +---| (77)
+|                 |   +--------------s_fedff4f46cd057528cf16713c3edf94e
+|              +--| (40)
+|              |  +-------------s_a31aeab72f8971eb0ae3f2b47bc48185
+|           +--| (16)
+|           |  |                         +--------s_bd191781c755cd500bf252102b6d872f
+|           |  +-------------------------| (100)
+|           |                            +-------------------s_f49dee41b2e5966932f255e3598de9fc
++-----------| (66)
+|           |  +-------------------------------------s_88025b7c92d81de709ef3d4658480f38
+|           +--| (32)
+|              +--------------s_cccf84e1e82e06ca37a493ea9c553ab9
+|
+|                             +-------s_464e1c5fed3ac6ff5aeb740b33e47045
++-----------------------------| (100)
+                              |  +--s_7ca89520287863deea7419b9158febce
+                              +--| (85)
+                                 +--s_945ad470cd25e7dcc3c4085664aa1f7e
+
+
+Consensus tree in newick format: 
+
+(s_0e203660e97ac175c8b1f8dbbba6e762:0.1187850953,((((s_16336f82e715192fb3a1eacb47fe3036:0.0803922107,s_fedff4f46cd057528cf16713c3edf94e:0.0631145098)77:0.0167083529,s_a31aeab72f8971eb0ae3f2b47bc48185:0.0596381982)40:0.0099751658,(s_bd191781c755cd500bf252102b6d872f:0.0404813999,s_f49dee41b2e5966932f255e3598de9fc:0.0860437029)100:0.1103881233)16:0.0000023314,(s_88025b7c92d81de709ef3d4658480f38:0.1587001824,s_cccf84e1e82e06ca37a493ea9c553ab9:0.0646027214)32:0.0155088830)66:0.0502815452,(s_464e1c5fed3ac6ff5aeb740b33e47045:0.0368779785,(s_7ca89520287863deea7419b9158febce:0.0041968017,s_945ad470cd25e7dcc3c4085664aa1f7e:0.0000028007)85:0.0082177183)100:0.1264137556);
+
+ALISIM COMMAND
+--------------
+To simulate an alignment of the same length as the original alignment, using the tree and model parameters estimated from this analysis, you can use the following command:
+
+--alisim simulated_MSA -t iq.treefile -m "LG+G4{0.383172}" --length 273
+
+To mimic the alignment used to produce this analysis, i.e. simulate an alignment of the same length as the original alignment, using the tree and model parameters estimated from this analysis *and* copying the same gap positions as the original alignment, you can use the following command:
+
+iqtree -s aln.trim.faa --alisim mimicked_MSA
+
+To simulate any number of alignments in either of the two commandlines above, use the --num-alignments options, for example mimic 100 alignments you would use the command line:
+
+iqtree -s aln.trim.faa --alisim mimicked_MSA --num-alignments 100
+
+For more information on using AliSim, please visit: www.iqtree.org/doc/AliSim
+
+TIME STAMP
+----------
+
+Date and time: Wed Nov 25 19:38:40 2026
+Total CPU time used: 10.941006 seconds (0h:0m:10s)
+Total wall-clock time used: 2.860458851 seconds (0h:0m:2s)
+
