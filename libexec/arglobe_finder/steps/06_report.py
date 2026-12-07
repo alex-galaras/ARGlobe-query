@@ -174,6 +174,32 @@ def allele_match(row):
             else "relative's allele")
 
 
+# ---- ARGFAM family of the matched global ARGs --------------------------------------------
+# ARGFAM_DIR/GLOBAL_ARGS.tsv (make-argfam-db -g): every global ARG -> its ARGFAM90 / ARGFAM80 by
+# identical sequence. Over the global ARGs the query shares a cluster with (the nearest global ARG
+# for nearest_relative): the most frequent ARGFAM90, its ARGFAM80, and the count of each ARGFAM90
+# ("ARGFAM90_000579 31"; matched variants rarely span more than one). Valid only with the ARGFAM
+# release recorded in summary.json. Without the file the columns are empty.
+FAM_COLS = ["global_argfam90", "global_argfam80", "global_argfam90_counts"]
+fam_file = Path(os.environ.get("ARGFAM_DIR", "")) / "GLOBAL_ARGS.tsv"
+if os.environ.get("ARGFAM_DIR") and fam_file.is_file():
+    fam_map = read(fam_file)[["arg_id", "ARGFAM90", "ARGFAM80"]]
+    fam_src = pd.concat([
+        members[["qseqid", "member"]].rename(columns={"member": "arg_id"}),
+        placement.loc[placement.placement_level == "nearest_relative", ["qseqid", "nearest_global_arg"]]
+        .rename(columns={"nearest_global_arg": "arg_id"})]).merge(fam_map, on="arg_id")
+
+    def families(g):
+        n = g.ARGFAM90.value_counts()
+        top = min(n.index, key=lambda f: (-n[f], f))
+        return pd.Series({"global_argfam90": top,
+                          "global_argfam80": g.loc[g.ARGFAM90 == top, "ARGFAM80"].iloc[0],
+                          "global_argfam90_counts": "; ".join(f"{f} {n[f]}" for f in sorted(n.index, key=lambda f: (-n[f], f)))})
+
+    fam_summary = per_group(fam_src, "qseqid", families, FAM_COLS)
+else:
+    fam_summary = pd.DataFrame(columns=["qseqid"] + FAM_COLS)
+
 family_args = global_args[global_args.gene_family.isin(args.gene_family)]
 family_summary = per_group(
     family_args, "gene_family",
@@ -256,10 +282,11 @@ hits = (hits.merge(placement[["qseqid", "placement_level", "placement_clusters",
                               "nearest_global_arg", "nearest_global_arg_name", "nearest_global_pident",
                               "nearest_global_family"]],
                    how="left", left_on="arg_id", right_on="qseqid").drop(columns="qseqid")
+        .merge(fam_summary, how="left", left_on="arg_id", right_on="qseqid").drop(columns="qseqid")
         .merge(variant_summary, how="left", left_on="arg_id", right_on="qseqid").drop(columns="qseqid")
         .merge(rank_summary, how="left", left_on="arg_id", right_on="qseqid").drop(columns="qseqid")
         .merge(family_summary, how="left", on="gene_family"))
-hits[RANK_COLS[:-1]] = hits[RANK_COLS[:-1]].fillna("")
+hits[RANK_COLS[:-1] + FAM_COLS] = hits[RANK_COLS[:-1] + FAM_COLS].fillna("")
 hits.insert(hits.columns.get_loc("global_zhang2022_aro") + 1, "zhang2022_allele_match",
             hits.apply(allele_match, axis=1) if len(hits) else pd.Series(dtype=str))
 

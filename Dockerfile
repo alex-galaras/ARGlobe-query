@@ -19,7 +19,7 @@ RUN apt-get update \
 COPY bin/ /opt/arglobe_finder/bin/
 COPY libexec/ /opt/arglobe_finder/libexec/
 COPY examples/ /opt/arglobe_finder/examples/
-# the ARGFAM database for --tree (~70 MB), used by default
+# the ARGFAM database (~85 MB): ARGFAM family of the matched global ARGs, and --tree; used by default
 COPY argfam_db/ /opt/arglobe_finder/argfam_db/
 RUN chmod -R a+rX /opt/arglobe_finder \
     && chmod a+x /opt/arglobe_finder/bin/arglobe_finder /opt/arglobe_finder/examples/run_examples.sh

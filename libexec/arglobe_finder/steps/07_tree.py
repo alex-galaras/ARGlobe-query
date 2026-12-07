@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Step 07 (--tree): put every curated ARG into its ARGFAM90 family and build a tree of the
 family's proteins with the user's ARG(s) inside.
-  1. DIAMOND blastp of the ARG proteins against all ARGFAM sequences (SEQUENCES.tsv). An ARG
-     joins the ARGFAM90 of its best hit when that hit has >= 90% identity and covers > 90% of
-     both proteins: the ARGFAM90 clustering rule (MMseqs2 --min-seq-id 0.90 -c 0.9 --cov-mode 0).
+  1. An ARG identical to an ARGFAM sequence joins its ARGFAM90. Otherwise DIAMOND blastp
+     (--sensitive, up to 50 targets) against all ARGFAM sequences (SEQUENCES.tsv): the ARG joins
+     the ARGFAM90 of its best hit that has >= 90% identity and covers > 90% of both proteins, the
+     ARGFAM90 clustering rule (MMseqs2 --min-seq-id 0.90 -c 0.9 --cov-mode 0).
   2. Per family, with every query ARG of the run that joined it:
      a) the family has an ARGFAM90 tree (trees/<ARGFAM90>.nwk, pruned from the ARGFAM80
         IQ-TREE tree): the ARGs are placed on it, without re-inferring anything.
@@ -16,7 +17,7 @@ Tips are named as in the ARGFAM trees (s_<seq_md5>); the user's ARGs are QUERY_<
 Usage: 07_tree.py <work_dir> <out_dir> <threads> <argfam_dir>
 Writes OUT/arg_argfam90.tsv and OUT/trees/<ARGFAM90>.nwk, .aln.faa, _tips.tsv
 """
-import json, os, re, subprocess, sys
+import hashlib, json, os, re, subprocess, sys
 from pathlib import Path
 import pandas as pd
 
@@ -86,14 +87,25 @@ seqs["tip"] = "s_" + seqs.seq_md5
 release = seqs.release.iloc[0]
 write_fasta(TDIR / "argfam.faa", dict(zip(seqs.tip, seqs.sequence)))
 run([DIAMOND, "makedb", "--in", str(TDIR / "argfam.faa"), "--db", str(TDIR / "argfam"), "--threads", THREADS])
-# Search loosely so unassigned ARGs still report their closest family
+# Search loosely so unassigned ARGs still report their closest family. --sensitive and up to 50
+# targets: --fast with a single target missed the identical ARGFAM sequence (an ARG then fell below
+# 90/90/90 against a longer relative) or returned a 90% hit in another family.
 run([DIAMOND, "blastp", "--query", str(WORK / "place" / "args.faa"), "--db", str(TDIR / "argfam"),
-     "--out", str(TDIR / "hits.tsv"), "--outfmt", "6", "qseqid", "sseqid", "pident", "qcovhsp", "scovhsp",
-     "--id", "50", "--query-cover", "50", "--subject-cover", "50", "--max-target-seqs", "1",
-     "--fast", "--threads", THREADS, "--tmpdir", str(WORK / "tmp")])   # --fast: built for >= 90% identity, the assignment rule
+     "--out", str(TDIR / "hits.tsv"), "--outfmt", "6", "qseqid", "sseqid", "pident", "qcovhsp", "scovhsp", "bitscore",
+     "--id", "50", "--query-cover", "50", "--subject-cover", "50", "--max-target-seqs", "50",
+     "--sensitive", "--threads", THREADS, "--tmpdir", str(WORK / "tmp")])
 hits = pd.read_csv(TDIR / "hits.tsv", sep="\t", header=None,
-                   names=["arg_id", "closest_sequence", "pident", "qcov", "scov"], dtype={"arg_id": str})
-hits = hits.drop_duplicates("arg_id")   # best HSP first
+                   names=["arg_id", "closest_sequence", "pident", "qcov", "scov", "bitscore"], dtype={"arg_id": str})
+# An identical ARGFAM sequence (same MD5 as seq_md5) is the ARG's own: it wins whatever DIAMOND reports.
+md5_tip = set(seqs.tip)
+exact = pd.DataFrame([{"arg_id": a, "closest_sequence": "s_" + hashlib.md5(q.encode()).hexdigest(),
+                       "pident": 100.0, "qcov": 100.0, "scov": 100.0, "bitscore": float("inf")}
+                      for a, q in queries.items() if "s_" + hashlib.md5(q.encode()).hexdigest() in md5_tip])
+hits = pd.concat([exact, hits]) if len(exact) else hits
+# Best hit that meets the ARGFAM90 rule; an ARG with none keeps its best hit as the closest family
+hits["passes"] = (hits.pident >= MIN_ID) & (hits.qcov > MIN_COV) & (hits.scov > MIN_COV)
+hits = (hits.sort_values(["arg_id", "passes", "bitscore", "pident"], ascending=[True, False, False, False])
+        .drop_duplicates("arg_id").drop(columns=["passes", "bitscore"]))
 fam = seqs.set_index("tip")[["ARGFAM90", "ARGFAM80"]]
 res = pd.DataFrame({"arg_id": list(queries)}).merge(hits, how="left", on="arg_id")
 res = res.join(fam, on="closest_sequence")

@@ -75,7 +75,7 @@ The dependencies are not available natively on Windows (bioconda supports Linux 
 
 ### Docker
 
-The `Dockerfile` bundles `arglobe_finder` with all of its dependencies, from the exact conda lock. The reference database is **not** in the image (about 1.1 GB; see [Getting the database](#getting-the-database)): unpack it once into a directory on the host and mount it. The small ARGFAM database for `--tree` (`argfam_db/`, ~70 MB) **is** in the image, so `--tree` works without mounting anything else.
+The `Dockerfile` bundles `arglobe_finder` with all of its dependencies, from the exact conda lock. The reference database is **not** in the image (about 1.1 GB; see [Getting the database](#getting-the-database)): unpack it once into a directory on the host and mount it. The small ARGFAM database (`argfam_db/`, ~85 MB) **is** in the image, so `--tree` and the ARGFAM columns work without mounting anything else.
 
 Build the image:
 
@@ -121,7 +121,7 @@ singularity run -B /path/to/arglobe_db:/db arglobe_finder.sif search -t genome -
 $ arglobe_finder -h
 usage: arglobe_finder [-h] [-v] <subcommand> ...
 
-arglobe_finder 0.3.0: find antibiotic resistance genes (ARGs) in genomes, MAGs,
+arglobe_finder 0.3.1: find antibiotic resistance genes (ARGs) in genomes, MAGs,
 metagenomes, genes or proteins with the rules of the ARGlobe catalog, and place every
 ARG among the ARGlobe global ARGs.
 
@@ -149,9 +149,9 @@ arglobe_finder download-db -o /path/to/arglobe_db --archive arglobe_finder_db_20
 
 The archive's MD5 is checked, and every unpacked file is checked against the release's `MD5SUMS`. `arglobe_db/RELEASE` names the release. Once the database is public, `arglobe_finder download-db -o /path/to/arglobe_db` will download it directly; `--url URL` already downloads an archive from any location (add `--md5` to check it).
 
-#### The ARGFAM database (for `--tree`)
+#### The ARGFAM database
 
-`--tree` reads a second, small database: the ARGFAM families (release `ARGFAM-2026-11-24-hier-m2`). It is shipped with the tool in `argfam_db/` (~70 MB) and used by default, so nothing needs to be downloaded. It holds only what `--tree` reads:
+A second, small database holds the ARGFAM families (release `ARGFAM-2026-11-24-hier-m2`): every run reads it for the ARGFAM family of the matched global ARGs, and `--tree` for the family trees. It is shipped with the tool in `argfam_db/` (~85 MB) and used by default, so nothing needs to be downloaded. It holds:
 
 | file | contents |
 |---|---|
@@ -159,13 +159,16 @@ The archive's MD5 is checked, and every unpacked file is checked against the rel
 | `trees/<ARGFAM90>.nwk` | the 2,307 ARGFAM90 trees, pruned from the ARGFAM80 IQ-TREE trees, with SH-aLRT/UFBoot supports |
 | `families/<ARGFAM80>/aln.trim.faa` | the 747 trimmed alignments IQ-TREE was run on |
 | `families/<ARGFAM80>/iq.iqtree` | the IQ-TREE reports (model LG+G4 and its gamma shape) |
+| `GLOBAL_ARGS.tsv` | every one of the 126,938 global ARGs (ARGlobe accession) with its ARGFAM90 / ARGFAM80, by identical protein sequence |
 | `RELEASE` | the ARGFAM release label |
 
 To rebuild it from the full ARGFAM database folder (the one with `SEQUENCES.tsv`, `trees/` and `families/`):
 
 ```bash
-arglobe_finder make-argfam-db -i /path/to/ARGFAM_database -o argfam_db
+arglobe_finder make-argfam-db -i /path/to/ARGFAM_database -o argfam_db -g global_arg_proteins.faa
 ```
+
+`-g` gives one protein per global ARG with its ARGlobe accession as the header; it writes `GLOBAL_ARGS.tsv` and stops if any global ARG has no identical ARGFAM sequence (the two then do not belong together).
 
 Another copy can be given with `--argfam DIR` or `ARGFAM_DB`. ARGFAM IDs are valid only with their release label: never join them across releases.
 
@@ -314,7 +317,7 @@ A protein identical to a global ARG protein always reaches `P100`, through an ex
 
 ### ARGFAM90 trees
 
-With `--tree`, each curated ARG protein is searched (DIAMOND blastp) against all ARGFAM protein sequences (`SEQUENCES.tsv`). It joins the ARGFAM90 of its best hit if that hit has ≥ 90 % identity and covers more than 90 % of both proteins. This is the rule that built the ARGFAM90 families. For every family that receives at least one ARG, all of the run's ARGs in that family go into one tree:
+With `--tree`, each curated ARG joins an ARGFAM90 family. A protein identical to an ARGFAM sequence joins that sequence's family. Otherwise it is searched (DIAMOND blastp, `--sensitive`, up to 50 targets) against all ARGFAM proteins (`SEQUENCES.tsv`) and joins the family of its best hit with ≥ 90 % identity that covers more than 90 % of both proteins: the rule that built the ARGFAM90 families. For every family that receives at least one ARG, all of the run's ARGs in that family go into one tree:
 
 - **The family has an ARGFAM90 tree** (`trees/<ARGFAM90>.nwk`, 2,307 families): the ARGs are *placed* on that tree, which is not re-inferred. Each ARG is added with `mafft --add --keeplength` to the family's rows of the alignment IQ-TREE used (`families/<ARGFAM80>/aln.trim.faa`). EPA-ng then places it under the same model as the IQ-TREE run (LG+G4, with the gamma shape from `iq.iqtree`), and `gappa examine graft` attaches it at its best position. The IQ-TREE supports (SH-aLRT/UFBoot) are kept. `placement_lwr` is EPA-ng's confidence in that position (1 = certain). This takes a few seconds per family. A query identical to a family sequence that has identical or near-identical neighbours fits several zero-length branches equally well, so its `placement_lwr` can be low (0.2–0.5) although the position is right; read it together with the tree. A few ARGFAM90 trees lack some family members (dropped before IQ-TREE): `family_sequences` and `_tips.tsv` count only the sequences in the tree, and `tree_note` says how many are missing.
 - **No ARGFAM90 tree** (fewer than 3 tips, or the ARGFAM80 was not treed): the family's proteins and the ARGs are aligned with MAFFT and a tree is built with FastTree (LG), if there are at least 3 sequences. Its supports are FastTree local supports, not UFBoot.
@@ -355,6 +358,7 @@ Main columns of `arg_hits.tsv`:
 | `context_requirement`, `context_system`, `system_complete_on_contig` | families that confer resistance only with operon partners (e.g. the van cluster); a flag, never a filter |
 | `placement_level`, `placement_clusters` | see [Placement](#placement-among-the-global-args) |
 | `nearest_global_arg`, `nearest_global_arg_name`, `nearest_global_pident` | the closest global ARG |
+| `global_argfam90`, `global_argfam80`, `global_argfam90_counts` | ARGFAM family of the matched global ARGs (the nearest global ARG for `nearest_relative`): the most frequent ARGFAM90, its ARGFAM80, and the count of each ARGFAM90 (`ARGFAM90_000579 31`). The ARGFAM release is in `summary.json` |
 | `global_n_args`, `global_n_datasets`, `global_n_studies` | global ARGs, datasets and studies that share the variant |
 | `global_biomes`, `global_countries`, `global_continents`, `global_host_genera` | top 5 as `name (n)` |
 | `global_pct_mge_within_5kb` | % of those global copies with an MGE marker within 5 kb (comparable to `has_mge_marker` from `--mge`) |
@@ -373,6 +377,7 @@ Main columns of `arg_hits.tsv`:
 - **"no marker" does not mean chromosomal.** On short contigs, and on MAGs (which often lose plasmid contigs during binning), `flank_complete = FALSE` means the context could not be assessed.
 - **Gene calls can differ from the catalog's.** Prodigal may choose another start codon than the catalog's gene calls; an ARG can then fall just below the 90 % coverage rule, or be placed at `P100` or `nearest_relative` instead of `L100`.
 - Biome, country and host summaries say where a variant **is also found**, never where your gene came from.
+- `global_argfam90` is the family of the matched global ARGs; `--tree` gives the family of your own protein (`arg_argfam90.tsv`). They differ for a `nearest_relative` placement, and can differ when a global ARG's catalog protein (its original gene call) is shorter or longer than its CDS: the nucleotide match is then closer than the protein one.
 - The risk ranks are those of the **matched global ARGs**, from published schemes; for a `nearest_relative` placement they are the relative's. Read `global_zhang2022` with `zhang2022_allele_match`: a `relative's allele` value scores another allele (for example, plasmid OXA-48 whose ≥ 99 % global matches are *Shewanella* OXA-252, scored `RI=0`).
 
 ## Reference database

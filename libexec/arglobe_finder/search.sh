@@ -131,6 +131,11 @@ for f in "${FILES[@]}"; do FILES_ABS+=("$(readlink -f "${f}")"); done
 START=$(date +%s)
 # --tree: the tree tools and the ARGFAM release go into summary.json
 TREE_TOOLS=""; TREE_INFO='"tree": false'
+# the ARGFAM release goes into summary.json whenever it is used: --tree, or the ARGFAM family of the
+# matched global ARGs (GLOBAL_ARGS.tsv, read by step 06 on every run)
+if [[ -s "${ARGFAM_DIR}/GLOBAL_ARGS.tsv" ]]; then
+  TREE_INFO="\"tree\": false, \"argfam\": {\"release\": \"$(head -1 "${ARGFAM_DIR}/RELEASE" 2>/dev/null)\", \"dir\": \"$(readlink -f "${ARGFAM_DIR}")\"}"
+fi
 if (( TREE )); then
   TREE_TOOLS=",
            \"mafft\": \"$("${MAFFT}" --version 2>&1 | awk '{print $1; exit}')\",
