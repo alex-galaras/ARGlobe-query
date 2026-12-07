@@ -129,13 +129,23 @@ FILES_ABS=()
 for f in "${FILES[@]}"; do FILES_ABS+=("$(readlink -f "${f}")"); done
 
 START=$(date +%s)
+# --tree: the tree tools and the ARGFAM release go into summary.json
+TREE_TOOLS=""; TREE_INFO='"tree": false'
+if (( TREE )); then
+  TREE_TOOLS=",
+           \"mafft\": \"$("${MAFFT}" --version 2>&1 | awk '{print $1; exit}')\",
+           \"fasttree\": \"$("${FASTTREE}" -expert 2>&1 | grep -o 'FastTree [0-9.]*' | head -1 | awk '{print $2}')\",
+           \"epa-ng\": \"$("${EPA_NG}" --version 2>&1 | grep -o 'v[0-9.]*' | head -1)\",
+           \"gappa\": \"$("${GAPPA}" --version 2>&1 | grep -o 'v[0-9.]*' | head -1)\""
+  TREE_INFO="\"tree\": true, \"argfam\": {\"release\": \"$(head -1 "${ARGFAM_DIR}/RELEASE" 2>/dev/null)\", \"dir\": \"${ARGFAM_DIR}\"}"
+fi
 num() { awk -v x="$1" 'BEGIN { print x + 0 }'; }   # 070 -> 70, valid JSON
 cat > "${WORK}/run_info.json" <<EOF
 {"tool": "arglobe_finder", "version": "${VERSION}", "started": "$(date -Iseconds)",
- "input_type": "${TYPE}", "mge": $( (( MGE )) && echo true || echo false ), "threads": ${THREADS},
+ "input_type": "${TYPE}", "mge": $( (( MGE )) && echo true || echo false ), ${TREE_INFO}, "threads": ${THREADS},
  "tools": {"diamond": "$("${DIAMOND}" version | awk '{print $3}')",
            "prodigal": "$("${PRODIGAL}" -v 2>&1 | grep -o 'V[0-9.]*' | head -1)",
-           "mmseqs": "$("${MMSEQS}" version)"},
+           "mmseqs": "$("${MMSEQS}" version)"${TREE_TOOLS}},
  "catalog_settings": ${CATALOG_SETTINGS},
  "thresholds": {"min_identity": $(num "${AMR_MIN_PID}"), "min_query_cover": $(num "${AMR_MIN_QCOV}"), "min_subject_cover": $(num "${AMR_MIN_SCOV}"),
                 "diamond_sensitivity": "${DIAMOND_SENSITIVITY}", "diamond_evalue": "${DIAMOND_EVALUE}"},

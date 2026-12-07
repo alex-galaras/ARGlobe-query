@@ -13,20 +13,23 @@ _conda_py="${CONDA_PREFIX:+${CONDA_PREFIX}/bin/python3}"
 [[ -n "${_conda_py}" && -x "${_conda_py}" ]] || _conda_py=python3
 PYTHON="${PYTHON:-${_conda_py}}"
 GNU_PARALLEL="${GNU_PARALLEL:-parallel}"   # not $PARALLEL: GNU parallel reads that as options
-MAFFT="${MAFFT:-mafft}"          # --tree only
-FASTTREE="${FASTTREE:-FastTree}"  # --tree only
-EPA_NG="${EPA_NG:-epa-ng}"        # --tree only
-GAPPA="${GAPPA:-gappa}"           # --tree only
+# --tree only. The active conda environment's copy first, as for Python: another FastTree or
+# mafft earlier on PATH (e.g. ~/.local/bin) could be a different version.
+_conda_tool() { local t="${CONDA_PREFIX:+${CONDA_PREFIX}/bin/$1}"; [[ -n "${t}" && -x "${t}" ]] && echo "${t}" || echo "$1"; }
+MAFFT="${MAFFT:-$(_conda_tool mafft)}"
+FASTTREE="${FASTTREE:-$(_conda_tool FastTree)}"
+EPA_NG="${EPA_NG:-$(_conda_tool epa-ng)}"
+GAPPA="${GAPPA:-$(_conda_tool gappa)}"
 # ARGFAM family database: `--argfam DIR`, else $ARGFAM_DB, else argfam_db/ shipped with the tool. --tree only.
 ARGFAM_DIR="${ARGFAM_DIR:-${ARGFAM_DB:-$(cd "${QUERY_HOME}/../.." && pwd)/argfam_db}}"
 # Reference database: `-d DIR`, else $ARGLOBE_DB (the Docker image sets /db).
 REF_DIR="${REF_DIR:-${ARGLOBE_DB:-}}"
 # Reference release that `arglobe_finder download-db` fetches by default, from the ARGlobe
 # website (as CAnDi does from candi-db.org). DB_URL can point anywhere else, e.g. a mirror.
-DB_RELEASE="${DB_RELEASE:-2026-11-26}"
+DB_RELEASE="${DB_RELEASE:-2026-12-07}"
 DB_SITE="${DB_SITE:-https://ARGLOBE_WEBSITE}"
 DB_URL="${DB_URL:-${DB_SITE}/datasets/arglobe_finder_db_${DB_RELEASE}.tar.gz}"
-DB_MD5="${DB_MD5:-847f11ef51c619d8e9917612c9332b88}"   # MD5 of the default release archive
+DB_MD5="${DB_MD5:-de91ba7a4ad3ba15b8a8b8d33bc11a5e}"   # MD5 of the default release archive
 # Files every database must have (checked by search and download-db)
 DB_REQUIRED_FILES="amr/nr100_reference_names.tsv amr/accession_to_nr90_representative.tsv amr/nr90_mechanisms.tsv
   amr/drug_class_reference.tsv amr/gene_family_context_requirements.tsv mge/iceberg_mobility_filtered_v2.fas

@@ -8,7 +8,7 @@
 # OUT_DIR  where to write the 7 result folders (default: ./arglobe_examples; must not exist)
 # THREADS  threads per run (default 4)
 #
-# The expected results were made with database release 2026-11-26; another release can
+# The expected results were made with database release 2026-12-07; another release can
 # change the global placement columns, so a difference is not always an error.
 set -euo pipefail
 

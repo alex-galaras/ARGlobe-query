@@ -8,7 +8,8 @@ length can sit in different clusters), so it is placed in the UNION of every clu
 matches. Wording is "shared with" / "also found in", never "came from".
 Global ARGs are named by their ARGlobe database accession (global_arg_id / arg_id in
 ref/global, e.g. ARGL0052123) and family name (arg_name, e.g. blaTEM_412); risk is the
-ARGlobe evidence tier (tier_block I-IV, evidence_tier Ia..IVc, or Not assessable).
+ARGlobe evidence tier (tier_block I-IV, evidence_tier Ia..IVc, or Not assessable), plus the
+published ranks of the matched global ARGs: arg_ranker (Zhang A.-N. 2021) and Zhang et al. 2022.
 
 Usage: python 06_report.py <work_dir> <out_dir> <run_info.json>
 Writes <out_dir>/: arg_hits.tsv (curated ARGs), excluded_hits.tsv, arg_global_distribution.tsv, sample_summary.tsv,
@@ -38,6 +39,9 @@ genes = read(WORK / "genes.tsv")
 args = read(WORK / "query_args.tsv")
 global_args = (read(REF / "global" / "global_args.tsv.gz")
                .rename(columns={"arg_id": "global_arg_id", "arg_name": "global_arg_name"}))
+for col in ["arg_ranker_rank", "zhang2022_rank", "zhang2022_aro"]:
+    if col not in global_args:           # database release without ranks (before 2026-12-07)
+        global_args[col] = None   # -> empty rank columns
 global_datasets = read(REF / "global" / "global_datasets.tsv.gz")
 clusters = pd.concat([read(REF / "global" / f"clusters_{lv}.tsv.gz").assign(level=lv) for lv in LEVELS])
 
@@ -112,6 +116,63 @@ VARIANT_COLS = ["global_n_args", "global_n_datasets", "global_n_studies", "globa
                 "global_pct_mge_within_5kb", "global_pct_plasmid", "global_pct_mobile",
                 "global_n_who_pathogen_hosts", "global_evidence_tiers"]
 variant_summary = per_group(members, "qseqid", summarise, VARIANT_COLS)
+
+# ---- Published risk ranks of the matched global ARGs --------------------------------------
+# arg_ranker (Zhang A.-N. et al. 2021) and Zhang et al. 2022, as scored for each global ARG in the
+# reference database (global_args columns arg_ranker_rank, zhang2022_*). Taken over the global ARGs
+# the query shares a cluster with; for a nearest_relative placement, from the nearest global ARG.
+# Shown: the most frequent value (ties go to the higher rank) and the count of each value.
+# zhang2022_allele_match says whether the ARO term scored is the query's own allele: "identical
+# protein" for L100 / P100; for L99 and nearest_relative, "same allele name" when the ARO term equals
+# one of the query's reference names (case, punctuation and a leading "bla" ignored), else
+# "relative's allele" (e.g. a query OXA-48 whose >= 99 % matches are OXA-252: Zhang scores alleles).
+AR_ORDER = ["Rank I", "Rank II", "Rank III", "Rank IV", "Not assessed", "No arg_ranker match"]
+Z_ORDER = ["Q1", "Q2", "Q3", "Q4", "RI=0"]
+RANK_COLS = ["global_arg_ranker", "global_arg_ranker_counts", "global_zhang2022",
+             "global_zhang2022_counts", "global_zhang2022_aro", "zhang2022_allele_match"]
+rank_src = pd.concat([
+    members[["qseqid", "arg_ranker_rank", "zhang2022_rank", "zhang2022_aro"]],
+    placement.loc[placement.placement_level == "nearest_relative", ["qseqid", "nearest_global_arg"]]
+    .merge(global_args, left_on="nearest_global_arg", right_on="global_arg_id")
+    [["qseqid", "arg_ranker_rank", "zhang2022_rank", "zhang2022_aro"]]])
+
+
+def most_frequent(values, order):
+    """('Rank I', 'Rank I 31; Not assessed 2') over the values in order; ('', '') if none."""
+    n = values[values.isin(order)].value_counts()
+    if n.empty:
+        return "", ""
+    top = min(n.index, key=lambda v: (-n[v], order.index(v)))
+    return top, "; ".join(f"{v} {n[v]}" for v in order if v in n)
+
+
+def ranks(g):
+    ar, ar_n = most_frequent(g.arg_ranker_rank, AR_ORDER)
+    z, z_n = most_frequent(g.zhang2022_rank, Z_ORDER)
+    aro = g.zhang2022_aro.dropna()
+    aro = aro[aro != ""]
+    return pd.Series({"global_arg_ranker": ar, "global_arg_ranker_counts": ar_n,
+                      "global_zhang2022": z, "global_zhang2022_counts": z_n,
+                      "global_zhang2022_aro": aro.mode().iloc[0] if len(aro) else ""})
+
+
+rank_summary = per_group(rank_src, "qseqid", ranks, RANK_COLS[:-1])
+
+
+def name_key(x):
+    k = "".join(ch for ch in str(x).lower() if ch.isalnum())
+    return k[3:] if k.startswith("bla") and len(k) >= 6 else k
+
+
+def allele_match(row):
+    if not row.global_zhang2022_aro:
+        return ""
+    if row.placement_level in ("L100", "P100"):
+        return "identical protein"
+    names = [row.reference_allele] + [p.split(": ", 1)[-1] for p in str(row.reference_names_by_db).split("; ")]
+    return ("same allele name" if name_key(row.global_zhang2022_aro) in {name_key(n) for n in names if n}
+            else "relative's allele")
+
 
 family_args = global_args[global_args.gene_family.isin(args.gene_family)]
 family_summary = per_group(
@@ -196,7 +257,11 @@ hits = (hits.merge(placement[["qseqid", "placement_level", "placement_clusters",
                               "nearest_global_family"]],
                    how="left", left_on="arg_id", right_on="qseqid").drop(columns="qseqid")
         .merge(variant_summary, how="left", left_on="arg_id", right_on="qseqid").drop(columns="qseqid")
+        .merge(rank_summary, how="left", left_on="arg_id", right_on="qseqid").drop(columns="qseqid")
         .merge(family_summary, how="left", on="gene_family"))
+hits[RANK_COLS[:-1]] = hits[RANK_COLS[:-1]].fillna("")
+hits.insert(hits.columns.get_loc("global_zhang2022_aro") + 1, "zhang2022_allele_match",
+            hits.apply(allele_match, axis=1) if len(hits) else pd.Series(dtype=str))
 
 mge_file = WORK / "query_args_mge.tsv"
 if mge_file.exists():

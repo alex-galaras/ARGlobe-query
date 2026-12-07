@@ -54,7 +54,7 @@ conda env create -f environment.yml
 conda activate arglobe_finder
 ```
 
-For the exact environment the tests were run in (linux-64), use the lock file instead:
+For the exact environment the tests were run in (linux-64, including the `--tree` tools), use the lock file instead:
 
 ```bash
 conda create -n arglobe_finder --file conda-linux-64.lock
@@ -87,7 +87,7 @@ Unpack the database archive, then search (mount a host directory at `/data` for 
 
 ```bash
 docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd)":/data arglobe_finder \
-    download-db -o /data/arglobe_db --archive /data/arglobe_finder_db_2026-11-26.tar.gz
+    download-db -o /data/arglobe_db --archive /data/arglobe_finder_db_2026-12-07.tar.gz
 
 docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd)":/data arglobe_finder search \
     -t genome -i /data/genome.fna -d /data/arglobe_db -o /data/results --mge -j 8
@@ -141,10 +141,10 @@ subcommands:
 
 **The ARGlobe reference database is not public yet.** It will be released with the ARGlobe publication. Until then it is available on request: please contact the authors (for example by opening an [issue](../../issues) on this repository).
 
-You will receive `arglobe_finder_db_2026-11-26.tar.gz` (~460 MB; MD5 `847f11ef51c619d8e9917612c9332b88`). Check and unpack it once (~1.1 GB unpacked):
+You will receive `arglobe_finder_db_2026-12-07.tar.gz` (~470 MB; MD5 `de91ba7a4ad3ba15b8a8b8d33bc11a5e`). Check and unpack it once (~1.1 GB unpacked):
 
 ```bash
-arglobe_finder download-db -o /path/to/arglobe_db --archive arglobe_finder_db_2026-11-26.tar.gz
+arglobe_finder download-db -o /path/to/arglobe_db --archive arglobe_finder_db_2026-12-07.tar.gz
 ```
 
 The archive's MD5 is checked, and every unpacked file is checked against the release's `MD5SUMS`. `arglobe_db/RELEASE` names the release. Once the database is public, `arglobe_finder download-db -o /path/to/arglobe_db` will download it directly; `--url URL` already downloads an archive from any location (add `--md5` to check it).
@@ -272,7 +272,7 @@ Coverage stays at the default (more than 90 % of both the query and the referenc
 
 ### ARG rules
 
-A hit is a **curated** ARG when it has identity ≥ 70 % to its reference, covers more than 90 % of both the query and the reference protein, and the reference belongs to an identity-gated resistance mechanism (inactivation, target protection, target replacement, target alteration, efflux, or several of these). With the default thresholds, this is the definition of a global ARGlobe ARG.
+A hit is a **curated** ARG when it has identity ≥ 70 % to its reference, covers more than 90 % of both the query and the reference protein, and the reference belongs to an identity-gated resistance mechanism (inactivation, target protection, target replacement, target alteration, efflux, or several of these). With the default thresholds, this is the definition of a global ARGlobe ARG. Re-searched with `-t protein`, the catalog's 47,661 distinct ARG proteins come back as curated ARGs for 99.15 % of the 126,938 global ARGs; most of the others align just under the 90 % coverage rule and are reported as `partial_match`.
 
 DIAMOND keeps one hit per protein: the best-scoring reference. `reference_id` is that exact protein, and `reference_allele` names it (the NCBI AMRFinderPlus name where NCBI has one, otherwise ResFinder, then CARD; `reference_names_by_db` lists all of them, since the databases sometimes disagree). `allele_match = exact` means the query is identical to that reference over the full length of both. Gene family, mechanism and drug class come from the reference's 90 % identity cluster, as in the global catalog.
 
@@ -310,11 +310,13 @@ Each curated ARG is assigned to the finest level it reaches, and summarised over
 | `nearest_relative` | closest global ARG protein at ≥ 50 % identity and coverage: identity and family only, no distribution | any input |
 | `no_global_relative` | nothing at ≥ 50 % | |
 
+A protein identical to a global ARG protein always reaches `P100`, through an exact-sequence lookup as well as DIAMOND (proteins with runs of `X` never align at 100 %, not even to themselves; low-complexity masking is off for this search). Every member of every placement cluster meets its level's rule against the cluster's representative: the database build checks this and splits off members that do not.
+
 ### ARGFAM90 trees
 
 With `--tree`, each curated ARG protein is searched (DIAMOND blastp) against all ARGFAM protein sequences (`SEQUENCES.tsv`). It joins the ARGFAM90 of its best hit if that hit has ≥ 90 % identity and covers more than 90 % of both proteins. This is the rule that built the ARGFAM90 families. For every family that receives at least one ARG, all of the run's ARGs in that family go into one tree:
 
-- **The family has an ARGFAM90 tree** (`trees/<ARGFAM90>.nwk`, 2,307 families): the ARGs are *placed* on that tree, which is not re-inferred. Each ARG is added with `mafft --add --keeplength` to the family's rows of the alignment IQ-TREE used (`families/<ARGFAM80>/aln.trim.faa`). EPA-ng then places it under the same model as the IQ-TREE run (LG+G4, with the gamma shape from `iq.iqtree`), and `gappa examine graft` attaches it at its best position. The IQ-TREE supports (SH-aLRT/UFBoot) are kept. `placement_lwr` is EPA-ng's confidence in that position (1 = certain). This takes a few seconds per family.
+- **The family has an ARGFAM90 tree** (`trees/<ARGFAM90>.nwk`, 2,307 families): the ARGs are *placed* on that tree, which is not re-inferred. Each ARG is added with `mafft --add --keeplength` to the family's rows of the alignment IQ-TREE used (`families/<ARGFAM80>/aln.trim.faa`). EPA-ng then places it under the same model as the IQ-TREE run (LG+G4, with the gamma shape from `iq.iqtree`), and `gappa examine graft` attaches it at its best position. The IQ-TREE supports (SH-aLRT/UFBoot) are kept. `placement_lwr` is EPA-ng's confidence in that position (1 = certain). This takes a few seconds per family. A query identical to a family sequence that has identical or near-identical neighbours fits several zero-length branches equally well, so its `placement_lwr` can be low (0.2–0.5) although the position is right; read it together with the tree. A few ARGFAM90 trees lack some family members (dropped before IQ-TREE): `family_sequences` and `_tips.tsv` count only the sequences in the tree, and `tree_note` says how many are missing.
 - **No ARGFAM90 tree** (fewer than 3 tips, or the ARGFAM80 was not treed): the family's proteins and the ARGs are aligned with MAFFT and a tree is built with FastTree (LG), if there are at least 3 sequences. Its supports are FastTree local supports, not UFBoot.
 
 Family tips are named `s_<seq_md5>`, as in the ARGFAM trees. Your ARGs are named `QUERY_<arg_id>`. Trees are unrooted. MAFFT, FastTree, EPA-ng and gappa are needed only with `--tree` (`conda install -c bioconda mafft fasttree epa-ng gappa`).
@@ -335,7 +337,7 @@ Global ARGs are named by their ARGlobe accession (`ARGL0052123`, stable across r
 | `sample_summary.tsv` | input file | per-sample counts |
 | `arg_argfam90.tsv` | curated ARG | `--tree`: ARGFAM90 / ARGFAM80, closest ARGFAM sequence with identity and coverages, tree file, `tree_method` (`placement` or `de_novo`), `placement_lwr`, and why there is no tree when there is none (the ARGFAM `release` is printed with every row) |
 | `trees/<ARGFAM90>.nwk`, `.aln.faa`, `.jplace`, `_tips.tsv` | ARGFAM90 with a query ARG | `--tree`: the tree, its alignment, the EPA-ng placement (placed families only), and tip metadata (query or family sequence; hits, samples, top biome, genus, mobility, years) |
-| `summary.json` | run | parameters, tool versions, database release, warnings, totals |
+| `summary.json` | run | parameters, tool versions, database release, warnings, totals; with `--tree` also the ARGFAM release, the MAFFT, FastTree, EPA-ng and gappa versions, and tree totals |
 | `logs/` | | step logs |
 
 Missing values are empty cells. IDs are `sample|contig|gene` (`|` and spaces in sequence names become `_`). For `protein` and `gene` input, contig = gene = the sequence name.
@@ -358,6 +360,9 @@ Main columns of `arg_hits.tsv`:
 | `global_pct_mge_within_5kb` | % of those global copies with an MGE marker within 5 kb (comparable to `has_mge_marker` from `--mge`) |
 | `global_pct_plasmid`, `global_pct_mobile` | % of global copies on a plasmid / with any mobile context in the ARGlobe catalog |
 | `global_n_who_pathogen_hosts`, `global_evidence_tiers` | global copies in a host on the WHO Bacterial Priority Pathogens List 2024, and their ARGlobe evidence tiers (I pathogen host + mobile, II pathogen host, III mobile, IV neither; a/b/c sub-levels) |
+| `global_arg_ranker`, `global_arg_ranker_counts` | arg_ranker rank (Zhang A.-N. et al. 2021) of the matched global ARGs: the most frequent value (`Rank I` highest … `Rank IV`, `Not assessed` where arg_ranker gives the reference no rank, `No arg_ranker match`), and the count of each (`Rank I 31; Not assessed 2`). Each global ARG was ranked by its best SARG hit at ≥ 90 % identity and ≥ 80 % query cover |
+| `global_zhang2022`, `global_zhang2022_counts`, `global_zhang2022_aro` | Zhang et al. 2022 risk-index quartile (`Q1` highest … `Q4`, `RI=0`) of the matched global ARGs, by each one's own best-hit allele name: the most frequent value, the count of each, and the ARO term scored |
+| `zhang2022_allele_match` | whether that ARO term is this ARG's allele: `identical protein` (L100, P100), `same allele name`, or `relative's allele` (L99 or nearest relative with another allele name: Zhang et al. 2022 score alleles, so the value may not apply) |
 | `family_global_*` | the same, for the whole gene family |
 | `contig_length`, `upstream_bp`, `downstream_bp`, `flank_complete` | `--mge`: contig sequence on each side of the ARG; is there ≥ 5 kb on both sides? |
 | `mge_context`, `has_mge_marker`, `mge_upstream`, `mge_downstream`, `mge_min_distance_bp`, `mge_major_category`, `mge_name` | `--mge`: the MGE markers around the ARG |
@@ -368,6 +373,7 @@ Main columns of `arg_hits.tsv`:
 - **"no marker" does not mean chromosomal.** On short contigs, and on MAGs (which often lose plasmid contigs during binning), `flank_complete = FALSE` means the context could not be assessed.
 - **Gene calls can differ from the catalog's.** Prodigal may choose another start codon than the catalog's gene calls; an ARG can then fall just below the 90 % coverage rule, or be placed at `P100` or `nearest_relative` instead of `L100`.
 - Biome, country and host summaries say where a variant **is also found**, never where your gene came from.
+- The risk ranks are those of the **matched global ARGs**, from published schemes; for a `nearest_relative` placement they are the relative's. Read `global_zhang2022` with `zhang2022_allele_match`: a `relative's allele` value scores another allele (for example, plasmid OXA-48 whose ≥ 99 % global matches are *Shewanella* OXA-252, scored `RI=0`).
 
 ## Reference database
 
@@ -375,12 +381,12 @@ Each database release contains:
 
 - `amr/`: the AMR reference proteins (9,049, deduplicated at 100 % identity from the NCBI AMRFinderPlus Reference Gene Catalog, CARD and ResFinder), their names in each database, and the family, mechanism and drug-class annotation used by the catalog;
 - `mge/`, `db/`: MobileElementFinder and ICEberg v2 marker proteins, and the DIAMOND/MMseqs2 databases;
-- `global/`: the 126,938 global ARGs with their biome, geography, host, mobility and evidence-tier annotation, and their placement clusters (P100 46,462; L100 56,717; L99 33,105);
+- `global/`: the 126,938 global ARGs with their biome, geography, host, mobility, evidence-tier annotation and published risk ranks (arg_ranker, Zhang et al. 2022), their placement clusters (P100 46,469; L100 56,813; L99 33,945) and the exact-sequence P100 lookup;
 - `RELEASE`, `MD5SUMS`.
 
 The ARGFAM database used by `--tree` is separate; see [The ARGFAM database](#the-argfam-database-for---tree).
 
-The source databases have their own terms of use; CARD, for example, is free for academic use and needs a licence for commercial use.
+The source databases have their own terms of use; CARD, for example, is free for academic use and needs a licence for commercial use. The risk ranks come from arg_ranker 3.7.2 (Zhang A.-N. et al. 2021, *Nat Commun* 12:4765; MIT licence) and Zhang Z. et al. 2022 (*Nat Commun* 13:1553, Supplementary Data 10); cite them when you use these columns.
 
 ## License
 

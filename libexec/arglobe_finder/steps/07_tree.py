@@ -53,7 +53,8 @@ def write_fasta(path, seqs):
 tip_name = lambda arg_id: "QUERY_" + re.sub(r"[^A-Za-z0-9_.|-]", "_", arg_id)   # Newick-safe
 
 def place(f90, f80, q, d):
-    """Place the query proteins q on the family's IQ-TREE tree; returns {tip: like_weight_ratio}."""
+    """Place the query proteins q on the family's IQ-TREE tree.
+    Returns ({query tip: like_weight_ratio}, gamma alpha, the family tips present in the tree)."""
     d.mkdir(exist_ok=True)
     tree = ARGFAM / "trees" / f"{f90}.nwk"
     tips = set(re.findall(r"s_[0-9a-f]{32}", tree.read_text()))
@@ -69,7 +70,8 @@ def place(f90, f80, q, d):
          "--allow-file-overwriting"])
     jp = json.loads((d / "epa_result.jplace").read_text())
     lwr = jp["fields"].index("like_weight_ratio")
-    return {n: p["p"][0][lwr] for p in jp["placements"] for n in (p.get("n") or [x[0] for x in p.get("nm", [])])}, alpha
+    return ({n: p["p"][0][lwr] for p in jp["placements"] for n in (p.get("n") or [x[0] for x in p.get("nm", [])])},
+            alpha, tips)
 
 
 cols = ["arg_id", "ARGFAM90", "ARGFAM80", "closest_sequence", "pident", "qcov", "scov",
@@ -111,13 +113,20 @@ for f90, grp in res[assigned].groupby("ARGFAM90"):
     aln, nwk = OUT / "trees" / f"{f90}.aln.faa", OUT / "trees" / f"{f90}.nwk"
     if all((ARGFAM / x).is_file() for x in [f"trees/{f90}.nwk", f"families/{f80}/aln.trim.faa", f"families/{f80}/iq.iqtree"]):
         d = TDIR / f90
-        lwr, alpha = place(f90, f80, q, d)
+        lwr, alpha, in_tree = place(f90, f80, q, d)
+        # Some ARGFAM90 trees lack family members (dropped before IQ-TREE): count and list
+        # only the sequences that are in the tree
+        dropped = len(members) - int(members.tip.isin(in_tree).sum())
+        members = members[members.tip.isin(in_tree)]
+        res.loc[grp.index, "family_sequences"] = len(members)
         (d / "epa_result.newick").replace(nwk); (d / "all.faa").replace(aln)
         (d / "epa_result.jplace").replace(OUT / "trees" / f"{f90}.jplace")
         res.loc[grp.index, "placement_lwr"] = grp.arg_id.map(lambda a: lwr.get(tip_name(a)))
         res.loc[grp.index, "tree_method"] = "placement"
         res.loc[grp.index, "tree_note"] = (f"placed with EPA-ng (LG+G4, alpha {alpha}) on the ARGFAM90 IQ-TREE tree "
-                                           f"({len(members)} family sequences); supports SH-aLRT/UFBoot")
+                                           f"({len(members)} family sequences"
+                                           + (f"; {dropped} other family sequences are not in this tree" if dropped else "")
+                                           + "); supports SH-aLRT/UFBoot")
     elif n >= 3:
         write_fasta(TDIR / f"{f90}.faa", {**dict(zip(members.tip, members.sequence)), **q})
         with open(aln, "w") as fh:
@@ -138,5 +147,18 @@ for f90, grp in res[assigned].groupby("ARGFAM90"):
 
 res["release"] = release
 res[cols + ["release"]].to_csv(OUT / "arg_argfam90.tsv", sep="\t", index=False)
+# Tree totals into summary.json (written by step 06)
+summ_path = OUT / "summary.json"
+if summ_path.is_file():
+    summ = json.loads(summ_path.read_text())
+    summ.setdefault("totals", {})["tree"] = {
+        "argfam_release": release,
+        "assigned_to_argfam90": int(assigned.sum()),
+        "placed_on_argfam90_tree": int((res.tree_method == "placement").sum()),
+        "de_novo_tree": int((res.tree_method == "de_novo").sum()),
+        "no_tree": int((res.tree_method == "").sum()),
+        "families_with_tree": int(res.loc[res.tree_file != "", "ARGFAM90"].nunique()),
+    }
+    summ_path.write_text(json.dumps(summ, indent=2))
 print(f"Tree: {assigned.sum()} of {len(res)} ARGs in an ARGFAM90 ({release}); "
       f"{(res.tree_method == 'placement').sum()} placed on an ARGFAM90 tree, {(res.tree_method == 'de_novo').sum()} in a de novo tree")
