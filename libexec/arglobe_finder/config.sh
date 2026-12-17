@@ -26,10 +26,10 @@ ARGFAM_DIR="${ARGFAM_DIR:-${ARGFAM_DB:-$(cd "${QUERY_HOME}/../.." && pwd)/argfam
 REF_DIR="${REF_DIR:-${ARGLOBE_DB:-}}"
 # Reference release that `arglobe_finder download-db` fetches by default, from the ARGlobe
 # website (as CAnDi does from candi-db.org). DB_URL can point anywhere else, e.g. a mirror.
-DB_RELEASE="${DB_RELEASE:-2026-12-07}"
+DB_RELEASE="${DB_RELEASE:-2026-12-16}"
 DB_SITE="${DB_SITE:-https://ARGLOBE_WEBSITE}"
 DB_URL="${DB_URL:-${DB_SITE}/datasets/arglobe_finder_db_${DB_RELEASE}.tar.gz}"
-DB_MD5="${DB_MD5:-de91ba7a4ad3ba15b8a8b8d33bc11a5e}"   # MD5 of the default release archive
+DB_MD5="${DB_MD5:-71c857fcda7626f10883162aec05b777}"   # MD5 of the default release archive
 # Files every database must have (checked by search and download-db)
 DB_REQUIRED_FILES="amr/nr100_reference_names.tsv amr/accession_to_nr90_representative.tsv amr/nr90_mechanisms.tsv
   amr/drug_class_reference.tsv amr/gene_family_context_requirements.tsv mge/iceberg_mobility_filtered_v2.fas

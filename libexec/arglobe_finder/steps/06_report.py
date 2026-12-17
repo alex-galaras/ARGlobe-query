@@ -12,8 +12,8 @@ ARGlobe evidence tier (tier_block I-IV, evidence_tier Ia..IVc, or Not assessable
 published ranks of the matched global ARGs: arg_ranker (Zhang A.-N. 2021) and Zhang et al. 2022.
 
 Usage: python 06_report.py <work_dir> <out_dir> <run_info.json>
-Writes <out_dir>/: arg_hits.tsv (curated ARGs), excluded_hits.tsv, arg_global_distribution.tsv, sample_summary.tsv,
-                   summary.json, arg_neighbourhood.tsv and arg_mge_markers.tsv (if --mge)
+Writes <out_dir>/: arg_hits.tsv (curated ARGs), excluded_hits.tsv, arg_global_distribution.tsv,
+                   arg_global_members.tsv, arg_class_summary.tsv, sample_summary.tsv, summary.json, arg_neighbourhood.tsv and arg_mge_markers.tsv (if --mge)
 """
 import json
 import os
@@ -210,14 +210,16 @@ family_summary = per_group(
 
 # ---- Long distribution table (variant scope + family scope) ------------------------------
 DIMS = {"biome": "Ecosystem Type", "biome_category": "Ecosystem Category", "country": "country",
-        "continent": "continent", "host_genus": "host_genus", "mobile_context": "mobile_context",
-        "tier_block": "tier_block", "evidence_tier": "evidence_tier", "human_pathogen_tier": "human_pathogen_tier"}
+        "continent": "continent", "host_phylum": "host_phylum", "host_family": "host_family",
+        "host_genus": "host_genus", "host_species": "host_species", "mobile_context": "mobile_context",
+        "tier_block": "tier_block", "evidence_tier": "evidence_tier", "human_pathogen_tier": "human_pathogen_tier",
+        "arg_ranker_rank": "arg_ranker_rank", "zhang2022_rank": "zhang2022_rank"}
 
 
 def distribution(df, key, scope):
     parts = []
     for dim, col in DIMS.items():
-        d = (df.dropna(subset=[col]).groupby([key, col])
+        d = (df[df[col].fillna("").astype(str).str.strip() != ""].groupby([key, col])
              .agg(global_n_args=("dataset_id", "size"), global_n_datasets=("dataset_id", "nunique"))
              .reset_index().rename(columns={col: "value"}))
         parts.append(d.assign(dimension=dim))
@@ -238,6 +240,10 @@ long = (long[["qseqid", "scope", "dimension", "value", "global_n_args", "global_
                      ascending=[True, True, True, False]))
 
 # ---- arg_hits.tsv (curated) and excluded_hits.tsv ----------------------------------------
+# amr_class: the 30-class ARGlobe vocabulary of the global ARGs (share/amr_class_map.tsv, from
+# database_arglobe amr_class_map.tsv); the source database's own label stays in amr_class_raw.
+CLASS_MAP = dict(read(Path(os.environ["QUERY_HOME"]) / "share" / "amr_class_map.tsv")
+                 [["amr_class_raw", "amr_class"]].values)
 def hit_table(df, id_col):
     """Identifiers, the exact reference protein matched and its family annotation."""
     id_parts = df.qseqid.str.split("|", n=2, expand=True).reindex(columns=[0, 1, 2])   # 3 columns even when empty
@@ -260,7 +266,8 @@ def hit_table(df, id_col):
         # family-level annotation (nr90 cluster of the reference), as in the global catalog
         "gene_family": df.gene_family,
         "family_representative_product": df.product_name, "mechanism": df.mechanism_harmonized,
-        "mechanism_components": df.mechanism_components, "amr_class": df.amr_class,
+        "mechanism_components": df.mechanism_components,
+        "amr_class": df.amr_class.map(lambda c: CLASS_MAP.get(c, c)), "amr_class_raw": df.amr_class,
         "amr_class_source": df.amr_class_source, "subclass": df.subclass,
         "curation_flag": df.curation_flag,
         "context_requirement": df.context_requirement, "context_system": df.context_system,
@@ -324,6 +331,54 @@ for col in ["placement_n_clusters", "global_n_args", "global_n_datasets", "globa
 hits = sort_hits(hits, "arg_id")
 hits.to_csv(OUT / "arg_hits.tsv", sep="\t", index=False)
 long.to_csv(OUT / "arg_global_distribution.tsv", sep="\t", index=False)
+
+# ---- arg_global_members.tsv: every global ARG behind the summaries ------------------------
+# One row per (query ARG, global ARG): the members of every matched cluster (relation = the
+# placement level), or the single nearest global ARG for a nearest_relative placement (no cluster).
+MEMBER_COLS = ["global_arg_id", "global_arg_name", "dataset_id", "scaffold_id", "protein_id", "data_type",
+               "gene_family", "mechanism_harmonized", "amr_class", "Ecosystem", "Ecosystem Category",
+               "Ecosystem Type", "Ecosystem Subtype", "gold_study_id", "country", "continent", "latitude",
+               "longitude", "coord_trusted", "host_phylum", "host_family", "host_genus", "host_species",
+               "human_pathogen_tier", "genomad_plasmid", "plasmid_mobility", "genomad_virus",
+               "mge_within_5kb", "mge_categories_5kb", "mobile_context", "tier_block", "evidence_tier",
+               "arg_ranker_rank", "arg_ranker_pident", "zhang2022_aro", "zhang2022_accession",
+               "zhang2022_rank", "zhang2022_pident"]
+MEMBER_COLS = [c for c in MEMBER_COLS if c in global_args]
+near = (placement.loc[placement.placement_level == "nearest_relative", ["qseqid", "nearest_global_arg"]]
+        .merge(global_args, how="left", left_on="nearest_global_arg", right_on="global_arg_id")
+        .assign(relation="nearest_relative"))
+member_rows = (members.merge(placement[["qseqid", "placement_level"]], on="qseqid")
+               .rename(columns={"placement_level": "relation"}))
+member_table = (pd.concat([member_rows, near])[["qseqid", "relation"] + MEMBER_COLS]
+                .rename(columns={"qseqid": "arg_id", "Ecosystem": "biome_ecosystem",
+                                 "Ecosystem Category": "biome_category", "Ecosystem Type": "biome",
+                                 "Ecosystem Subtype": "biome_subtype"})
+                .sort_values(["arg_id", "global_arg_id"]))
+member_table.to_csv(OUT / "arg_global_members.tsv", sep="\t", index=False)
+
+# ---- arg_class_summary.tsv: curated ARGs per sample and drug class --------------------------
+def class_row(g):
+    fams = g.gene_family.value_counts()
+    return pd.Series({
+        "n_args": len(g),
+        "n_exact_reference_alleles": int((g.allele_match == "exact").sum()),
+        "n_gene_families": len(fams),
+        "gene_families": "; ".join(f"{f} ({n})" for f, n in sorted(fams.items(), key=lambda kv: (-kv[1], kv[0]))),
+        "mechanisms": "; ".join(sorted(g.mechanism.dropna().unique())),
+        "n_identical_to_global": int(g.placement_level.isin(["L100", "P100"]).sum()),
+        **({"n_args_with_mge_marker": int((g.has_mge_marker == "TRUE").sum())} if "has_mge_marker" in g else {}),
+    })
+
+
+class_cols = ["n_args", "n_exact_reference_alleles", "n_gene_families", "gene_families", "mechanisms",
+              "n_identical_to_global"] + (["n_args_with_mge_marker"] if "has_mge_marker" in hits else [])
+class_summary = (hits.assign(amr_class=hits.amr_class.fillna("unclassified"))
+                 .pipe(lambda d: per_group(d.assign(_k=d.sample_id + "\t" + d.amr_class), "_k", class_row, class_cols)))
+class_summary[["sample_id", "amr_class"]] = class_summary._k.str.split("\t", expand=True) if len(class_summary) \
+    else pd.DataFrame(columns=["sample_id", "amr_class"])
+class_summary = (class_summary[["sample_id", "amr_class"] + class_cols]
+                 .sort_values(["sample_id", "n_args", "amr_class"], ascending=[True, False, True]))
+class_summary.to_csv(OUT / "arg_class_summary.tsv", sep="\t", index=False)
 
 # ---- Per sample + run summary --------------------------------------------------------------
 with open(WORK / "proteins.faa") as fh:

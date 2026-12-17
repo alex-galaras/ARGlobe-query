@@ -87,7 +87,7 @@ Unpack the database archive, then search (mount a host directory at `/data` for 
 
 ```bash
 docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd)":/data arglobe_finder \
-    download-db -o /data/arglobe_db --archive /data/arglobe_finder_db_2026-12-07.tar.gz
+    download-db -o /data/arglobe_db --archive /data/arglobe_finder_db_2026-12-16.tar.gz
 
 docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd)":/data arglobe_finder search \
     -t genome -i /data/genome.fna -d /data/arglobe_db -o /data/results --mge -j 8
@@ -141,10 +141,10 @@ subcommands:
 
 **The ARGlobe reference database is not public yet.** It will be released with the ARGlobe publication. Until then it is available on request: please contact the authors (for example by opening an [issue](../../issues) on this repository).
 
-You will receive `arglobe_finder_db_2026-12-07.tar.gz` (~470 MB; MD5 `de91ba7a4ad3ba15b8a8b8d33bc11a5e`). Check and unpack it once (~1.1 GB unpacked):
+You will receive `arglobe_finder_db_2026-12-16.tar.gz` (~470 MB; MD5 `71c857fcda7626f10883162aec05b777`). Check and unpack it once (~1.1 GB unpacked):
 
 ```bash
-arglobe_finder download-db -o /path/to/arglobe_db --archive arglobe_finder_db_2026-12-07.tar.gz
+arglobe_finder download-db -o /path/to/arglobe_db --archive arglobe_finder_db_2026-12-16.tar.gz
 ```
 
 The archive's MD5 is checked, and every unpacked file is checked against the release's `MD5SUMS`. `arglobe_db/RELEASE` names the release. Once the database is public, `arglobe_finder download-db -o /path/to/arglobe_db` will download it directly; `--url URL` already downloads an archive from any location (add `--md5` to check it).
@@ -334,7 +334,9 @@ Global ARGs are named by their ARGlobe accession (`ARGL0052123`, stable across r
 |---|---|---|
 | **`arg_hits.tsv`** | curated ARG | the main results table (columns below) |
 | **`excluded_hits.tsv`** | hit that is not a curated ARG | identifier, reference and family columns, with `call` and `call_definition` |
-| `arg_global_distribution.tsv` | ARG × scope × dimension × value | where the same variant (`scope = variant`) and its gene family (`scope = family`) occur globally, for charts and maps |
+| `arg_global_distribution.tsv` | ARG × scope × dimension × value | the full distributions behind the summary columns of `arg_hits.tsv` (which show the top 5): where the same variant (`scope = variant`) and its gene family (`scope = family`) occur globally, by biome (with the % of screened datasets), biome category, country, continent, host phylum / family / genus / species, mobile context, evidence tier, WHO pathogen tier, arg_ranker rank and Zhang et al. 2022 rank; for charts and maps |
+| `arg_global_members.tsv` | ARG × matched global ARG | every global ARG behind the summaries (`relation` = L100, L99, P100, or `nearest_relative`): ARGlobe accession, dataset, study, biome, coordinates, host lineage, plasmid / virus / MGE calls, evidence tier and published ranks |
+| `arg_class_summary.tsv` | input file × drug class | number of ARGs, exact reference alleles, gene families (with counts), mechanisms, ARGs identical to a global ARG, and (`--mge`) ARGs with an MGE marker |
 | `arg_mge_markers.tsv` | ARG × MGE marker within ±5 kb | marker name, category, coordinates, distance, side and orientation (`--mge`) |
 | `arg_neighbourhood.tsv` | ARG × gene within ±5 kb | gene-arrow maps; every gene with an AMR hit is labelled (`--mge`) |
 | `sample_summary.tsv` | input file | per-sample counts |
@@ -350,7 +352,8 @@ Main columns of `arg_hits.tsv`:
 | Column(s) | Meaning |
 |---|---|
 | `arg_id`, `sample_id`, `contig`, `gene`, `start`, `end`, `strand`, `partial` | identifiers and gene coordinates (`partial = 00`: complete ORF) |
-| `gene_family`, `mechanism`, `amr_class`, `subclass` | family annotation and drug class (`UNSPECIFIED` where no database names a drug) |
+| `gene_family`, `mechanism`, `amr_class`, `subclass` | family annotation and drug class, in the 30-class ARGlobe vocabulary of the global ARGs (`UNSPECIFIED` where no database names a drug) |
+| `amr_class_raw` | the drug class as the source database spells it (e.g. `Aminoglycoside`, `tetracycline antibiotic`) |
 | `reference_id`, `reference_allele`, `reference_names_by_db`, `reference_product`, `allele_match` | the exact reference protein matched |
 | `pident`, `qcov`, `scov`, `evalue`, `bitscore` | the alignment to that reference |
 | `meets_catalog_definition` | `TRUE` when the hit passes the catalog's own 70 / 90 / 90 |
@@ -365,7 +368,7 @@ Main columns of `arg_hits.tsv`:
 | `global_pct_plasmid`, `global_pct_mobile` | % of global copies on a plasmid / with any mobile context in the ARGlobe catalog |
 | `global_n_who_pathogen_hosts`, `global_evidence_tiers` | global copies in a host on the WHO Bacterial Priority Pathogens List 2024, and their ARGlobe evidence tiers (I pathogen host + mobile, II pathogen host, III mobile, IV neither; a/b/c sub-levels) |
 | `global_arg_ranker`, `global_arg_ranker_counts` | arg_ranker rank (Zhang A.-N. et al. 2021) of the matched global ARGs: the most frequent value (`Rank I` highest … `Rank IV`, `Not assessed` where arg_ranker gives the reference no rank, `No arg_ranker match`), and the count of each (`Rank I 31; Not assessed 2`). Each global ARG was ranked by its best SARG hit at ≥ 90 % identity and ≥ 80 % query cover |
-| `global_zhang2022`, `global_zhang2022_counts`, `global_zhang2022_aro` | Zhang et al. 2022 risk-index quartile (`Q1` highest … `Q4`, `RI=0`) of the matched global ARGs, by each one's own best-hit allele name: the most frequent value, the count of each, and the ARO term scored |
+| `global_zhang2022`, `global_zhang2022_counts`, `global_zhang2022_aro` | Zhang et al. 2022 risk-index quartile (`Q1` highest … `Q4`, `RI=0`) of the matched global ARGs: the most frequent value, the count of each, and the ARO term scored. Each global ARG was scored by its best CARD 3.1.0 hit at ≥ 90 % identity and ≥ 80 % query cover, through that hit's ARO accession |
 | `zhang2022_allele_match` | whether that ARO term is this ARG's allele: `identical protein` (L100, P100), `same allele name`, or `relative's allele` (L99 or nearest relative with another allele name: Zhang et al. 2022 score alleles, so the value may not apply) |
 | `family_global_*` | the same, for the whole gene family |
 | `contig_length`, `upstream_bp`, `downstream_bp`, `flank_complete` | `--mge`: contig sequence on each side of the ARG; is there ≥ 5 kb on both sides? |

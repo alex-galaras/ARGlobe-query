@@ -47,7 +47,8 @@ DIAMOND:
   meets_catalog_definition says whether a hit would be an ARGlobe ARG under the defaults.
 
 Outputs (OUT_DIR): arg_hits.tsv (curated ARGs), excluded_hits.tsv, arg_global_distribution.tsv,
-sample_summary.tsv, summary.json, arg_neighbourhood.tsv (--mge),
+arg_global_members.tsv, arg_class_summary.tsv, sample_summary.tsv, summary.json,
+arg_neighbourhood.tsv + arg_mge_markers.tsv (--mge),
 arg_argfam90.tsv + trees/ (--tree), logs/
 EOF
 }
