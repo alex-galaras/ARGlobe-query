@@ -167,11 +167,13 @@ def name_key(x):
 def allele_match(row):
     if not row.global_zhang2022_aro:
         return ""
-    if row.placement_level in ("L100", "P100"):
-        return "identical protein"
+    # The scored ARO term is compared with this ARG's reference names at every level: since database
+    # release 2026-12-16 a global ARG takes its best SCORED CARD hit, which for an allele that Zhang et
+    # al. 2022 did not score is a relative's (an identical KPC-2 is scored as KPC-1).
     names = [row.reference_allele] + [p.split(": ", 1)[-1] for p in str(row.reference_names_by_db).split("; ")]
-    return ("same allele name" if name_key(row.global_zhang2022_aro) in {name_key(n) for n in names if n}
-            else "relative's allele")
+    if name_key(row.global_zhang2022_aro) not in {name_key(n) for n in names if n}:
+        return "relative's allele"
+    return "identical protein" if row.placement_level in ("L100", "P100") else "same allele name"
 
 
 # ---- ARGFAM family of the matched global ARGs --------------------------------------------
